@@ -36,6 +36,10 @@ from .utils import (
     send_admin_password_reset_email,
     generate_admin_reset_token,
     verify_admin_reset_token,
+    parse_api_request_data,
+    authenticate_distributor_api,
+    validate_customer_payload,
+    serialize_customer,
 )
 from .email_service import (
     get_client_ip,
@@ -44,6 +48,16 @@ from .email_service import (
 )
 
 from django.db import models
+
+
+def home(request):
+    """Root landing page routing authenticated users to their dashboard or showing portal options."""
+    if request.user.is_authenticated:
+        if request.user.is_superuser:
+            return redirect("admin_dashboard")
+        return redirect("distributor_dashboard")
+
+    return render(request, "home.html")
 
 
 def admin_login(request):
@@ -1383,6 +1397,125 @@ def add_customer(request):
     return render(
         request,
         "add_customer.html"
+    )
+
+
+# ==========================================================
+# DISTRIBUTOR CUSTOMER REGISTRATION API
+# ==========================================================
+
+@csrf_exempt
+def distributor_customer_register_api(request):
+    """
+    API endpoint for Distributors to register a new Customer.
+    Accepts application/json and form-encoded POST requests.
+    Requires authenticated non-superuser Distributor (session or Basic Auth).
+    """
+    if request.method != "POST":
+        return JsonResponse(
+            {
+                "success": False,
+                "message": "Method not allowed. Use POST to register a customer.",
+            },
+            status=405,
+        )
+
+    distributor_user, auth_status, auth_error = authenticate_distributor_api(request)
+    if not distributor_user:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": auth_error,
+            },
+            status=auth_status,
+        )
+
+    data, parse_error = parse_api_request_data(request)
+    if parse_error:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": parse_error,
+            },
+            status=400,
+        )
+
+    cleaned, errors = validate_customer_payload(data, check_duplicates=True)
+    if errors:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": "Validation failed.",
+                "errors": errors,
+            },
+            status=400,
+        )
+
+    try:
+        customer = Customer.objects.create(**cleaned)
+        customer_data = serialize_customer(customer)
+        customer_data["registered_by"] = distributor_user.username
+
+        return JsonResponse(
+            {
+                "success": True,
+                "message": "Customer registered successfully.",
+                "data": customer_data,
+            },
+            status=201,
+        )
+    except Exception as exc:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": f"Failed to register customer: {str(exc)}",
+            },
+            status=500,
+        )
+
+
+def distributor_customer_list_api(request):
+    """
+    API endpoint for Distributors to list and search registered customers.
+    """
+    if request.method != "GET":
+        return JsonResponse(
+            {
+                "success": False,
+                "message": "Method not allowed. Use GET to retrieve customers.",
+            },
+            status=405,
+        )
+
+    distributor_user, auth_status, auth_error = authenticate_distributor_api(request)
+    if not distributor_user:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": auth_error,
+            },
+            status=auth_status,
+        )
+
+    search_query = request.GET.get("search", "").strip()
+    customers = Customer.objects.all()
+    if search_query:
+        customers = customers.filter(
+            models.Q(name__icontains=search_query)
+            | models.Q(email__icontains=search_query)
+            | models.Q(phone__icontains=search_query)
+            | models.Q(city__icontains=search_query)
+            | models.Q(state__icontains=search_query)
+        )
+
+    serialized = [serialize_customer(customer) for customer in customers]
+    return JsonResponse(
+        {
+            "success": True,
+            "count": len(serialized),
+            "data": serialized,
+        },
+        status=200,
     )
 
 

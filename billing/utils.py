@@ -207,3 +207,175 @@ def verify_admin_reset_token(token, max_age=900):
     except signing.BadSignature:
         return None, "Invalid or tampered reset token."
 
+
+# ==========================================================
+# DISTRIBUTOR & CUSTOMER API HELPERS
+# ==========================================================
+
+import json
+from django.contrib.auth import authenticate
+
+
+def parse_api_request_data(request):
+    """
+    Parse JSON or form-encoded request payloads uniformly.
+    Returns (data: dict | None, error_message: str | None).
+    """
+    if request.content_type and "application/json" in request.content_type.lower():
+        try:
+            if not request.body:
+                return {}, None
+            parsed = json.loads(request.body.decode("utf-8"))
+            if not isinstance(parsed, dict):
+                return None, "JSON body must be an object."
+            return parsed, None
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return None, "Invalid JSON payload."
+    return request.POST.dict(), None
+
+
+def authenticate_distributor_api(request):
+    """
+    Authenticate an API request as an active non-superuser Distributor
+    via active Django session or HTTP Basic Auth header.
+    Returns (user: User | None, status_code: int | None, error_message: str | None).
+    """
+    user = request.user if getattr(request, "user", None) and request.user.is_authenticated else None
+
+    if user is None:
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        if auth_header.lower().startswith("basic "):
+            try:
+                encoded = auth_header.split(" ", 1)[1].strip()
+                decoded = base64.b64decode(encoded).decode("utf-8")
+                if ":" not in decoded:
+                    return None, 401, "Invalid Basic authentication header."
+                username, password = decoded.split(":", 1)
+                user = authenticate(request, username=username.strip(), password=password)
+                if user is None:
+                    return None, 401, "Invalid distributor credentials."
+            except Exception:
+                return None, 401, "Invalid Basic authentication header."
+
+    if user is None:
+        return (
+            None,
+            401,
+            "Authentication required. Please log in as a Distributor or provide Basic credentials.",
+        )
+
+    if not user.is_active:
+        return None, 403, "Distributor account is inactive."
+
+    if user.is_superuser:
+        return None, 403, "Access denied. Only Distributor accounts can use this endpoint."
+
+    return user, None, None
+
+
+def validate_customer_payload(data, check_duplicates=False, exclude_customer_id=None):
+    """
+    Validate and normalize customer registration fields.
+    Returns (cleaned: dict, errors: dict).
+    """
+    from .models import Customer
+
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    phone = str(data.get("phone", "")).strip()
+    address = str(data.get("address", "")).strip()
+    city = str(data.get("city", "")).strip()
+    state = str(data.get("state", "")).strip()
+    pincode = str(data.get("pincode", "")).strip()
+
+    errors = {}
+
+    if not name:
+        errors["name"] = "Customer name is required."
+    elif len(name) < 2:
+        errors["name"] = "Name must contain at least 2 characters."
+    elif len(name) > 100:
+        errors["name"] = "Name cannot exceed 100 characters."
+    elif not all(ch.isalpha() or ch.isspace() for ch in name):
+        errors["name"] = "Name can contain only letters and spaces."
+
+    if not email:
+        errors["email"] = "Email address is required."
+    elif len(email) > 150:
+        errors["email"] = "Email address cannot exceed 150 characters."
+    elif "@" not in email or "." not in email.split("@")[-1]:
+        errors["email"] = "Please enter a valid email address."
+    elif check_duplicates:
+        qs = Customer.objects.filter(email__iexact=email)
+        if exclude_customer_id is not None:
+            qs = qs.exclude(id=exclude_customer_id)
+        if qs.exists():
+            errors["email"] = "A customer with this email already exists."
+
+    if not phone:
+        errors["phone"] = "Phone number is required."
+    elif not phone.isdigit():
+        errors["phone"] = "Phone number must contain only digits."
+    elif len(phone) != 10:
+        errors["phone"] = "Phone number must contain exactly 10 digits."
+    elif check_duplicates:
+        qs = Customer.objects.filter(phone=phone)
+        if exclude_customer_id is not None:
+            qs = qs.exclude(id=exclude_customer_id)
+        if qs.exists():
+            errors["phone"] = "A customer with this phone number already exists."
+
+    if not address:
+        errors["address"] = "Address is required."
+    elif len(address) < 5:
+        errors["address"] = "Please enter a valid address."
+
+    if not city:
+        errors["city"] = "City is required."
+    elif len(city) < 2:
+        errors["city"] = "Please enter a valid city."
+    elif len(city) > 100:
+        errors["city"] = "City cannot exceed 100 characters."
+
+    if not state:
+        errors["state"] = "State is required."
+    elif len(state) < 2:
+        errors["state"] = "Please enter a valid state."
+    elif len(state) > 100:
+        errors["state"] = "State cannot exceed 100 characters."
+
+    if not pincode:
+        errors["pincode"] = "Pincode is required."
+    elif not pincode.isdigit():
+        errors["pincode"] = "Pincode must contain only digits."
+    elif len(pincode) != 6:
+        errors["pincode"] = "Pincode must contain exactly 6 digits."
+
+    cleaned = {
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "address": address,
+        "city": city,
+        "state": state,
+        "pincode": pincode,
+    }
+    return cleaned, errors
+
+
+def serialize_customer(customer):
+    """Serialize a Customer model instance into a JSON-safe dictionary."""
+    return {
+        "id": customer.id,
+        "name": customer.name,
+        "email": customer.email,
+        "phone": customer.phone,
+        "address": customer.address,
+        "city": customer.city,
+        "state": customer.state,
+        "pincode": customer.pincode,
+        "created_at": customer.created_at.isoformat() if customer.created_at else None,
+        "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
+    }
+
+

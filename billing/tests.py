@@ -1,3 +1,938 @@
-from django.test import TestCase
+import base64
+import json
+from datetime import timedelta
+from django.test import TestCase, Client
+from django.contrib.auth.models import User
+from django.utils import timezone
+from django.core import mail
+from django.urls import reverse
 
-# Create your tests here.
+from billing.models import PasswordResetOTP, Customer, DistributorProfile
+from billing.email_service import (
+    send_password_recovery_otp_email,
+    send_password_reset_success_email,
+    get_client_ip,
+    mask_email_address,
+)
+from billing.utils import (
+    generate_secure_otp,
+    mask_email,
+    validate_admin_password_complexity,
+    generate_admin_reset_token,
+    verify_admin_reset_token,
+)
+
+
+class AdminRegistrationWebTestCase(TestCase):
+    """
+    Tests for Admin user web registration form (/admin-register/).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.register_url = reverse("admin_register")
+        self.login_url = reverse("admin_login")
+        self.valid_admin_data = {
+            "username": "new_admin_user",
+            "name": "Jane Administrator",
+            "email": "jane.admin@enterprise.com",
+            "password": "SecurePassword2026",
+            "confirm_password": "SecurePassword2026",
+            "ack_superuser": "on",
+        }
+
+    def test_registration_page_renders_properly(self):
+        response = self.client.get(self.register_url)
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        self.assertIn("Create Admin Account", content)
+        self.assertIn("System Administrator Registration", content)
+        self.assertIn("username", content)
+        self.assertIn("email", content)
+        self.assertIn("password", content)
+        self.assertIn("confirm_password", content)
+        self.assertIn("ackSuperuser", content)
+        self.assertIn("Password Strength:", content)
+
+    def test_registration_authenticated_admin_redirects_to_dashboard(self):
+        admin = User.objects.create_superuser(
+            username="logged_in_admin",
+            email="logged@test.com",
+            password="Password123"
+        )
+        self.client.force_login(admin)
+        response = self.client.get(self.register_url)
+        self.assertRedirects(response, reverse("admin_dashboard"))
+
+    def test_registration_validation_empty_fields(self):
+        response = self.client.post(self.register_url, {})
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        self.assertIn("Username is required.", content)
+        self.assertIn("Email address is required.", content)
+        self.assertIn("Password is required.", content)
+
+    def test_registration_validation_short_username(self):
+        data = self.valid_admin_data.copy()
+        data["username"] = "ab"
+        response = self.client.post(self.register_url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Username must be at least 3 characters.", response.content.decode("utf-8"))
+
+    def test_registration_validation_weak_passwords(self):
+        weak_cases = [
+            ("short1A", "Password must be at least 8 characters."),
+            ("nouppercase123", "Password must contain at least one uppercase letter."),
+            ("NOLOWERCASE123", "Password must contain at least one lowercase letter."),
+            ("NoDigitsAtAllHere", "Password must contain at least one number."),
+        ]
+        for weak_pwd, expected_err in weak_cases:
+            data = self.valid_admin_data.copy()
+            data["password"] = weak_pwd
+            data["confirm_password"] = weak_pwd
+            response = self.client.post(self.register_url, data)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(expected_err, response.content.decode("utf-8"))
+
+    def test_registration_validation_password_mismatch(self):
+        data = self.valid_admin_data.copy()
+        data["confirm_password"] = "MismatchPass123"
+        response = self.client.post(self.register_url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Passwords do not match.", response.content.decode("utf-8"))
+
+    def test_registration_validation_duplicate_username_and_email(self):
+        User.objects.create_user(
+            username="existing_admin",
+            email="existing@enterprise.com",
+            password="Password123"
+        )
+        data = self.valid_admin_data.copy()
+        data["username"] = "existing_admin"
+        data["email"] = "existing@enterprise.com"
+        response = self.client.post(self.register_url, data)
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        self.assertIn("An account with this username already exists.", content)
+        self.assertIn("An account with this email already exists.", content)
+
+    def test_registration_success_flow(self):
+        response = self.client.post(self.register_url, self.valid_admin_data, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, self.login_url)
+        content = response.content.decode("utf-8")
+        self.assertIn("registered successfully", content)
+
+        # Check DB user attributes
+        created_user = User.objects.get(username="new_admin_user")
+        self.assertTrue(created_user.is_staff)
+        self.assertTrue(created_user.is_superuser)
+        self.assertEqual(created_user.email, "jane.admin@enterprise.com")
+        self.assertTrue(created_user.check_password("SecurePassword2026"))
+
+        # Verify newly created admin can log in
+        login_res = self.client.post(self.login_url, {
+            "username": "new_admin_user",
+            "password": "SecurePassword2026",
+        }, follow=True)
+        self.assertEqual(login_res.status_code, 200)
+        self.assertRedirects(login_res, reverse("admin_dashboard"))
+
+
+class AdminRegistrationAPITestCase(TestCase):
+    """
+    Tests for Admin user REST API registration (/api/admin/register/).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.api_url = reverse("admin_register_api")
+
+    def test_api_method_not_allowed(self):
+        response = self.client.get(self.api_url)
+        self.assertEqual(response.status_code, 405)
+        data = response.json()
+        self.assertFalse(data["success"])
+        self.assertIn("Method not allowed", data["message"])
+
+    def test_api_empty_payload(self):
+        response = self.client.post(
+            self.api_url,
+            data=json.dumps({}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data["success"])
+        self.assertIn("username", data["errors"])
+        self.assertIn("email", data["errors"])
+        self.assertIn("password", data["errors"])
+
+    def test_api_invalid_username_characters(self):
+        payload = {
+            "username": "invalid username with spaces!",
+            "email": "test@enterprise.com",
+            "password": "ValidPassword123",
+        }
+        response = self.client.post(
+            self.api_url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("username", response.json()["errors"])
+
+    def test_api_password_complexity(self):
+        payload = {
+            "username": "api_admin_user",
+            "email": "api.admin@enterprise.com",
+            "password": "weak",
+        }
+        response = self.client.post(
+            self.api_url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.json()["errors"])
+
+    def test_api_success_json_payload(self):
+        payload = {
+            "username": "api_super_admin",
+            "email": "api.super@enterprise.com",
+            "name": "API Administrator",
+            "password": "ApiSuperPassword2026",
+            "confirm_password": "ApiSuperPassword2026",
+        }
+        response = self.client.post(
+            self.api_url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["data"]["username"], "api_super_admin")
+        self.assertTrue(data["data"]["is_staff"])
+        self.assertTrue(data["data"]["is_superuser"])
+
+        # Direct database verification
+        user = User.objects.get(username="api_super_admin")
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.check_password("ApiSuperPassword2026"))
+
+    def test_api_form_urlencoded_payload(self):
+        payload = {
+            "username": "form_admin_user",
+            "email": "form.admin@enterprise.com",
+            "name": "Form Admin",
+            "password": "FormPassword2026",
+            "confirm_password": "FormPassword2026",
+        }
+        response = self.client.post(self.api_url, payload)
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertTrue(data["success"])
+        user = User.objects.get(username="form_admin_user")
+        self.assertTrue(user.is_superuser)
+
+
+class AdminPasswordRecoveryWebTestCase(TestCase):
+    """
+    Tests for Admin user password recovery web flow (Forgot Password -> Verify OTP -> Reset Password).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        mail.outbox = []
+        self.admin_username = "recovery_admin"
+        self.admin_email = "recovery.admin@enterprise.com"
+        self.admin_user = User.objects.create_user(
+            username=self.admin_username,
+            email=self.admin_email,
+            password="OldAdminPassword123",
+            first_name="Arthur",
+            last_name="Pendelton",
+        )
+        self.admin_user.is_staff = True
+        self.admin_user.is_superuser = True
+        self.admin_user.save()
+
+        self.regular_user = User.objects.create_user(
+            username="distributor_joe",
+            email="joe@distributor.com",
+            password="JoePassword123",
+        )
+        self.regular_user.is_staff = False
+        self.regular_user.is_superuser = False
+        self.regular_user.save()
+
+    def test_forgot_password_page_renders(self):
+        response = self.client.get(reverse("forgot_password"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Forgot Password?", response.content.decode("utf-8"))
+
+    def test_forgot_password_empty_identifier(self):
+        response = self.client.post(reverse("forgot_password"), {"username": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Please enter your admin username or email address.", response.content.decode("utf-8"))
+
+    def test_forgot_password_non_existent_user(self):
+        response = self.client.post(reverse("forgot_password"), {"username": "ghost_admin_999"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("No account found matching this username or email.", response.content.decode("utf-8"))
+
+    def test_forgot_password_regular_user_access_denied(self):
+        response = self.client.post(reverse("forgot_password"), {"username": "distributor_joe"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Access denied. Only Administrator accounts can recover passwords", response.content.decode("utf-8"))
+
+    def test_forgot_password_valid_admin_username_flow(self):
+        response = self.client.post(reverse("forgot_password"), {"username": self.admin_username}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("verify_otp"))
+
+        # Verify OTP record created in DB
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        self.assertEqual(len(otp_record.otp), 6)
+        self.assertTrue(otp_record.is_valid(10))
+
+        # Verify multi-part email sent
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertEqual(sent_email.to, [self.admin_email])
+        self.assertIn(otp_record.otp, sent_email.body)
+        self.assertIn("Arthur Pendelton", sent_email.body)
+
+    def test_forgot_password_valid_admin_email_flow(self):
+        response = self.client.post(reverse("forgot_password"), {"username": self.admin_email}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("verify_otp"))
+        self.assertTrue(PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).exists())
+
+    def test_verify_otp_no_session_redirects(self):
+        response = self.client.get(reverse("verify_otp"))
+        self.assertRedirects(response, reverse("forgot_password"))
+
+    def test_verify_otp_wrong_code(self):
+        # Initiate recovery
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+
+        # Submit wrong OTP
+        response = self.client.post(reverse("verify_otp"), {"otp": "000000"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Invalid verification code. Please check and try again.", response.content.decode("utf-8"))
+
+    def test_verify_otp_brute_force_lockout(self):
+        # Initiate recovery
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+
+        # Submit 6 wrong attempts
+        for _ in range(5):
+            self.client.post(reverse("verify_otp"), {"otp": "111111"})
+        
+        response = self.client.post(reverse("verify_otp"), {"otp": "111111"})
+        self.assertIn("Maximum verification attempts exceeded.", response.content.decode("utf-8"))
+
+        # Check OTPs were invalidated in DB
+        self.assertFalse(PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).exists())
+
+    def test_verify_otp_expired_code(self):
+        # Create expired OTP
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        otp_record.created_at = timezone.now() - timedelta(minutes=11)
+        otp_record.save()
+
+        response = self.client.post(reverse("verify_otp"), {"otp": otp_record.otp})
+        self.assertIn("Verification code has expired. Please request a new OTP.", response.content.decode("utf-8"))
+
+    def test_verify_otp_success_flow(self):
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+
+        response = self.client.post(reverse("verify_otp"), {"otp": otp_record.otp}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("reset_password"))
+
+        # Verify OTP marked as used
+        otp_record.refresh_from_db()
+        self.assertTrue(otp_record.is_used)
+
+    def test_resend_otp_rate_limiting_and_regeneration(self):
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+        
+        # Immediate resend (< 30s) triggers cooldown
+        response = self.client.get(reverse("resend_otp"), follow=True)
+        self.assertIn("Please wait at least 30 seconds", response.content.decode("utf-8"))
+
+        # Manipulate session timestamp to simulate time elapsed
+        session = self.client.session
+        session["last_otp_sent_at"] = (timezone.now() - timedelta(seconds=35)).isoformat()
+        session.save()
+
+        # Resend should now succeed
+        response_ok = self.client.get(reverse("resend_otp"), follow=True)
+        self.assertEqual(response_ok.status_code, 200)
+        self.assertIn("A new verification code has been dispatched.", response_ok.content.decode("utf-8"))
+
+    def test_reset_password_unverified_session_redirects(self):
+        response = self.client.get(reverse("reset_password"))
+        self.assertRedirects(response, reverse("forgot_password"))
+
+    def test_reset_password_weak_and_mismatch(self):
+        # Complete OTP verification to establish verified session
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        self.client.post(reverse("verify_otp"), {"otp": otp_record.otp})
+
+        # Mismatch
+        res_mismatch = self.client.post(reverse("reset_password"), {
+            "password": "Password123!",
+            "confirm_password": "DifferentPassword123!",
+        })
+        self.assertIn("Passwords do not match.", res_mismatch.content.decode("utf-8"))
+
+        # Weak password (under 8 chars)
+        res_weak = self.client.post(reverse("reset_password"), {
+            "password": "Pass1",
+            "confirm_password": "Pass1",
+        })
+        self.assertIn("Password must contain at least 8 characters.", res_weak.content.decode("utf-8"))
+
+    def test_reset_password_success_flow(self):
+        self.client.post(reverse("forgot_password"), {"username": self.admin_username})
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        self.client.post(reverse("verify_otp"), {"otp": otp_record.otp})
+
+        mail.outbox = []
+        new_pwd = "BrandNewAdminPassword2026"
+        response = self.client.post(reverse("reset_password"), {
+            "password": new_pwd,
+            "confirm_password": new_pwd,
+        }, follow=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("admin_login"))
+        self.assertIn("Admin password has been reset successfully", response.content.decode("utf-8"))
+
+        # Verify password in DB
+        self.admin_user.refresh_from_db()
+        self.assertTrue(self.admin_user.check_password(new_pwd))
+        self.assertFalse(self.admin_user.check_password("OldAdminPassword123"))
+
+        # Verify confirmation email sent
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Security Alert: Password Changed", mail.outbox[0].subject)
+
+        # Verify newly reset password can log in to admin
+        login_res = self.client.post(reverse("admin_login"), {
+            "username": self.admin_username,
+            "password": new_pwd,
+        }, follow=True)
+        self.assertEqual(login_res.status_code, 200)
+        self.assertRedirects(login_res, reverse("admin_dashboard"))
+
+
+class AdminPasswordRecoveryAPITestCase(TestCase):
+    """
+    Tests for Admin user password recovery REST API endpoints.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        mail.outbox = []
+        self.admin_user = User.objects.create_user(
+            username="api_recovery_admin",
+            email="api.recovery@enterprise.com",
+            password="CurrentAdminPassword2026",
+            first_name="Grace",
+            last_name="Hopper",
+        )
+        self.admin_user.is_staff = True
+        self.admin_user.is_superuser = True
+        self.admin_user.save()
+
+        self.regular_user = User.objects.create_user(
+            username="regular_joe_api",
+            email="joe.api@test.com",
+            password="RegularPassword123",
+        )
+        self.regular_user.is_staff = False
+        self.regular_user.is_superuser = False
+        self.regular_user.save()
+
+    def test_api_request_method_not_allowed(self):
+        res = self.client.get(reverse("admin_password_reset_request_api"))
+        self.assertEqual(res.status_code, 405)
+
+    def test_api_request_empty_identifier(self):
+        res = self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(res.json()["success"])
+
+    def test_api_request_non_admin_forbidden(self):
+        res = self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "regular_joe_api"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(res.json()["success"])
+        self.assertIn("Only Administrator accounts", res.json()["message"])
+
+    def test_api_request_success(self):
+        res = self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["data"]["username"], "api_recovery_admin")
+        self.assertIn("@enterprise.com", data["data"]["email_masked"])
+
+        # Check DB
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        self.assertEqual(len(otp_record.otp), 6)
+
+        # Check email dispatched
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(otp_record.otp, mail.outbox[0].body)
+
+    def test_api_verify_otp_wrong_code(self):
+        self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        res = self.client.post(
+            reverse("admin_password_reset_verify_api"),
+            data=json.dumps({"identifier": "api_recovery_admin", "otp": "000000"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(res.json()["success"])
+        self.assertIn("Invalid or already used", res.json()["message"])
+
+    def test_api_verify_otp_success_returns_signed_token(self):
+        self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+
+        res = self.client.post(
+            reverse("admin_password_reset_verify_api"),
+            data=json.dumps({"identifier": "api_recovery_admin", "otp": otp_record.otp}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertTrue(data["success"])
+        reset_token = data["data"]["reset_token"]
+        self.assertTrue(len(reset_token) > 20)
+
+        # Verify token validity directly
+        verified_user, err = verify_admin_reset_token(reset_token)
+        self.assertEqual(verified_user, self.admin_user)
+        self.assertIsNone(err)
+
+    def test_api_confirm_weak_password_rejected(self):
+        self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        verify_res = self.client.post(
+            reverse("admin_password_reset_verify_api"),
+            data=json.dumps({"identifier": "api_recovery_admin", "otp": otp_record.otp}),
+            content_type="application/json",
+        )
+        token = verify_res.json()["data"]["reset_token"]
+
+        res = self.client.post(
+            reverse("admin_password_reset_confirm_api"),
+            data=json.dumps({
+                "reset_token": token,
+                "password": "weak",
+                "confirm_password": "weak",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(res.json()["success"])
+        self.assertIn("at least 8 characters", res.json()["message"])
+
+    def test_api_confirm_success_flow(self):
+        self.client.post(
+            reverse("admin_password_reset_request_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        otp_record = PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).latest("created_at")
+        verify_res = self.client.post(
+            reverse("admin_password_reset_verify_api"),
+            data=json.dumps({"identifier": "api_recovery_admin", "otp": otp_record.otp}),
+            content_type="application/json",
+        )
+        token = verify_res.json()["data"]["reset_token"]
+
+        mail.outbox = []
+        new_password = "ApiFinalResetPass2026"
+        res = self.client.post(
+            reverse("admin_password_reset_confirm_api"),
+            data=json.dumps({
+                "reset_token": token,
+                "password": new_password,
+                "confirm_password": new_password,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["success"])
+
+        # Check DB updated
+        self.admin_user.refresh_from_db()
+        self.assertTrue(self.admin_user.check_password(new_password))
+
+        # Check confirmation email
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Security Alert: Password Changed", mail.outbox[0].subject)
+
+    def test_api_resend_otp(self):
+        res = self.client.post(
+            reverse("admin_password_reset_resend_api"),
+            data=json.dumps({"identifier": "api_recovery_admin"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["success"])
+        self.assertTrue(PasswordResetOTP.objects.filter(user=self.admin_user, is_used=False).exists())
+
+
+class OTPEmailSystemTestCase(TestCase):
+    """
+    Tests for OTP multi-part email rendering and service helpers.
+    """
+
+    def setUp(self):
+        mail.outbox = []
+        self.user = User.objects.create_user(
+            username="otp_email_tester",
+            email="tester@enterprise.com",
+            password="SamplePassword123",
+            first_name="Nikola",
+            last_name="Tesla",
+        )
+
+    def test_otp_email_rendering_and_multipart_content(self):
+        otp = "987654"
+        success, msg = send_password_recovery_otp_email(
+            user=self.user,
+            otp=otp,
+            expiry_minutes=10,
+            ip_address="198.51.100.42",
+        )
+        self.assertTrue(success)
+        self.assertEqual(len(mail.outbox), 1)
+
+        sent = mail.outbox[0]
+        self.assertIn("Nikola Tesla", sent.body)
+        self.assertIn(otp, sent.body)
+        self.assertIn("198.51.100.42", sent.body)
+
+        # Check HTML alternative
+        self.assertEqual(len(sent.alternatives), 1)
+        html_body, mimetype = sent.alternatives[0]
+        self.assertEqual(mimetype, "text/html")
+        self.assertIn("Nikola Tesla", html_body)
+        for digit in list(otp):
+            self.assertIn(f">{digit}</span>", html_body)
+        self.assertIn("198.51.100.42", html_body)
+
+    def test_success_notification_email(self):
+        success, msg = send_password_reset_success_email(self.user, ip_address="198.51.100.42")
+        self.assertTrue(success)
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn("Password Successfully Updated", sent.alternatives[0][0])
+
+    def test_user_without_email_handled_gracefully(self):
+        no_email_user = User.objects.create_user(username="no_email_user")
+        success, msg = send_password_recovery_otp_email(no_email_user, "123456")
+        self.assertFalse(success)
+        self.assertIn("does not have a registered email", msg)
+
+    def test_mask_email_utility(self):
+        self.assertEqual(mask_email_address(""), "")
+        self.assertEqual(mask_email_address("a@b.com"), "a*@b.com")
+        self.assertEqual(mask_email_address("john@enterprise.com"), "j**n@enterprise.com")
+
+
+class HomeRoutingTestCase(TestCase):
+    """
+    Tests for root URL (/) routing and LOGIN_URL fallback behavior.
+    """
+
+    def setUp(self):
+        self.client = Client()
+
+    def test_root_url_renders_home_for_anonymous_user(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        self.assertIn("Advance Billing System", content)
+        self.assertIn(reverse("admin_login"), content)
+        self.assertIn(reverse("admin_register"), content)
+        self.assertIn(reverse("distributor_login"), content)
+        self.assertIn(reverse("distributor_register"), content)
+
+    def test_root_url_redirects_authenticated_admin(self):
+        admin = User.objects.create_superuser(
+            username="root_admin",
+            email="root_admin@test.com",
+            password="Password123",
+        )
+        self.client.force_login(admin)
+        response = self.client.get("/")
+        self.assertRedirects(response, reverse("admin_dashboard"))
+
+    def test_root_url_redirects_authenticated_distributor(self):
+        distributor = User.objects.create_user(
+            username="root_distributor",
+            email="root_dist@test.com",
+            password="Password123",
+        )
+        self.client.force_login(distributor)
+        response = self.client.get("/")
+        self.assertRedirects(response, reverse("distributor_dashboard"))
+
+    def test_login_required_redirects_to_home_without_404(self):
+        response = self.client.get(reverse("invoice_list"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith("/?next="))
+
+
+class DistributorCustomerRegistrationAPITestCase(TestCase):
+    """
+    Tests for Distributor Customer Registration & List REST APIs.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.register_url = reverse("distributor_customer_register_api")
+        self.list_url = reverse("distributor_customer_list_api")
+
+        self.distributor_password = "DistributorPassword123"
+        self.distributor = User.objects.create_user(
+            username="dist@enterprise.com",
+            email="dist@enterprise.com",
+            password=self.distributor_password,
+            first_name="Alex Distributor",
+        )
+        DistributorProfile.objects.create(user=self.distributor, phone="9876543210")
+
+        self.admin = User.objects.create_superuser(
+            username="api_admin_blocker",
+            email="admin_blocker@enterprise.com",
+            password="AdminPassword123",
+        )
+
+        self.valid_payload = {
+            "name": "Rajesh Lagdhir",
+            "email": "rajesh.customer@example.com",
+            "phone": "9876501234",
+            "address": "42 Market Road, Sector 7",
+            "city": "Ahmedabad",
+            "state": "Gujarat",
+            "pincode": "380015",
+        }
+
+    def _basic_auth_header(self, username, password):
+        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("utf-8")
+        return f"Basic {token}"
+
+    def test_method_not_allowed(self):
+        self.client.force_login(self.distributor)
+        response = self.client.get(self.register_url)
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(response.json()["success"])
+
+    def test_unauthenticated_request_rejected(self):
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(response.json()["success"])
+        self.assertIn("Authentication required", response.json()["message"])
+
+    def test_invalid_basic_auth_rejected(self):
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=self._basic_auth_header("dist@enterprise.com", "WrongPass"),
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(response.json()["success"])
+
+    def test_admin_superuser_forbidden(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(response.json()["success"])
+        self.assertIn("Only Distributor accounts", response.json()["message"])
+
+    def test_inactive_distributor_forbidden(self):
+        self.distributor.is_active = False
+        self.distributor.save()
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=self._basic_auth_header("dist@enterprise.com", self.distributor_password),
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_invalid_json_rejected(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(
+            self.register_url,
+            data="{bad-json",
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["message"], "Invalid JSON payload.")
+
+    def test_empty_payload_returns_all_field_errors(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps({}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data["success"])
+        for field in ["name", "email", "phone", "address", "city", "state", "pincode"]:
+            self.assertIn(field, data["errors"])
+
+    def test_field_format_validations(self):
+        self.client.force_login(self.distributor)
+        invalid_payload = {
+            "name": "R123",
+            "email": "not-an-email",
+            "phone": "12345",
+            "address": "12",
+            "city": "A",
+            "state": "G",
+            "pincode": "3800",
+        }
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(invalid_payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        errors = response.json()["errors"]
+        self.assertEqual(errors["name"], "Name can contain only letters and spaces.")
+        self.assertEqual(errors["email"], "Please enter a valid email address.")
+        self.assertEqual(errors["phone"], "Phone number must contain exactly 10 digits.")
+        self.assertEqual(errors["address"], "Please enter a valid address.")
+        self.assertEqual(errors["city"], "Please enter a valid city.")
+        self.assertEqual(errors["state"], "Please enter a valid state.")
+        self.assertEqual(errors["pincode"], "Pincode must contain exactly 6 digits.")
+
+    def test_register_customer_success_via_session(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["data"]["name"], "Rajesh Lagdhir")
+        self.assertEqual(data["data"]["email"], "rajesh.customer@example.com")
+        self.assertEqual(data["data"]["phone"], "9876501234")
+        self.assertEqual(data["data"]["pincode"], "380015")
+        self.assertEqual(data["data"]["registered_by"], "dist@enterprise.com")
+
+        customer = Customer.objects.get(id=data["data"]["id"])
+        self.assertEqual(customer.city, "Ahmedabad")
+        self.assertEqual(customer.state, "Gujarat")
+
+    def test_register_customer_success_via_basic_auth(self):
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=self._basic_auth_header("dist@enterprise.com", self.distributor_password),
+        )
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertTrue(data["success"])
+        self.assertTrue(Customer.objects.filter(email="rajesh.customer@example.com").exists())
+
+    def test_register_customer_form_urlencoded_success(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(self.register_url, self.valid_payload)
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()["success"])
+
+    def test_duplicate_email_and_phone_rejected(self):
+        Customer.objects.create(**self.valid_payload)
+        self.client.force_login(self.distributor)
+
+        response = self.client.post(
+            self.register_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        errors = response.json()["errors"]
+        self.assertEqual(errors["email"], "A customer with this email already exists.")
+        self.assertEqual(errors["phone"], "A customer with this phone number already exists.")
+
+    def test_list_and_search_customers_api(self):
+        Customer.objects.create(**self.valid_payload)
+        Customer.objects.create(
+            name="Priya Mehta",
+            email="priya@example.com",
+            phone="9988776655",
+            address="18 Ring Road",
+            city="Surat",
+            state="Gujarat",
+            pincode="395002",
+        )
+
+        # Unauthenticated blocked
+        res_unauth = self.client.get(self.list_url)
+        self.assertEqual(res_unauth.status_code, 401)
+
+        # Authenticated distributor lists & searches
+        self.client.force_login(self.distributor)
+        res_all = self.client.get(self.list_url)
+        self.assertEqual(res_all.status_code, 200)
+        self.assertEqual(res_all.json()["count"], 2)
+
+        res_search = self.client.get(f"{self.list_url}?search=Surat")
+        self.assertEqual(res_search.status_code, 200)
+        self.assertEqual(res_search.json()["count"], 1)
+        self.assertEqual(res_search.json()["data"][0]["name"], "Priya Mehta")

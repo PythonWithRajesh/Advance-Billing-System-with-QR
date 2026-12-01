@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advance Billing System with QR</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 15% 20%, #1e293b 0%, #0f172a 55%, #020617 100%);
+            padding: 32px 20px;
+            color: #0f172a;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 960px;
+        }
+
+        .header {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 36px;
+        }
+
+        .logo-badge {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: 800;
+            box-shadow: 0 10px 28px rgba(37, 99, 235, 0.35);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #94a3b8;
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .portal-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 34px 30px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-top: 6px solid #0f172a;
+        }
+
+        .portal-card.distributor {
+            border-top-color: #047857;
+        }
+
+        .portal-pill {
+            display: inline-block;
+            width: fit-content;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+        }
+
+        .portal-card.admin .portal-pill {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .portal-card.distributor .portal-pill {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .portal-card h2 {
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        .portal-card p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-admin {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-admin:hover {
+            background: #000000;
+        }
+
+        .btn-distributor {
+            background: #047857;
+            color: #ffffff;
+        }
+
+        .btn-distributor:hover {
+            background: #065f46;
+        }
+
+        .btn-outline {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: #f1f5f9;
+        }
+
+        .sub-link {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .sub-link a {
+            color: #2563eb;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .sub-link a:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 28px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media (max-width: 740px) {
+            .portals-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo-badge">AB</div>
+        <h1>Advance Billing System</h1>
+        <p>Dynamic QR invoicing, PDF bill generation, customer & inventory management, and role-based portal access.</p>
+    </div>
+
+    <div class="portals-grid">
+        <div class="portal-card admin">
+            <div>
+                <span class="portal-pill">ADMIN PORTAL</span>
+                <h2>System Administrator</h2>
+                <p>Manage system operations, register superuser administrators, review invoices with QR verification, and export PDFs.</p>
+            </div>
+            <div>
+                <div class="actions">
+                    <a href="{% url 'admin_login' %}" class="btn btn-admin">Admin Login</a>
+                    <a href="{% url 'admin_register' %}" class="btn btn-outline">Register as Admin</a>
+                </div>
+                <div class="sub-link">
+                    <a href="{% url 'forgot_password' %}">Forgot Admin Password?</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="portal-card distributor">
+            <div>
+                <span class="portal-pill">DISTRIBUTOR PORTAL</span>
+                <h2>Distributor Workspace</h2>
+                <p>Manage customers, maintain product catalogs, create QR-enabled invoices, and download printable PDF bills.</p>
+            </div>
+            <div>
+                <div class="actions">
+                    <a href="{% url 'distributor_login' %}" class="btn btn-distributor">Distributor Login</a>
+                    <a href="{% url 'distributor_register' %}" class="btn btn-outline">Create Distributor Account</a>
+                </div>
+                <div class="sub-link">
+                    <a href="{% url 'forgot_password' %}" style="color: #047857;">Need Password Recovery?</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        &copy; 2026 Advance Billing System with QR
+    </div>
+</div>
+
+</body>
+</html>

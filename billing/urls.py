@@ -4,6 +4,13 @@ from . import views
 
 urlpatterns = [
 
+    # Home / Root
+    path(
+        "",
+        views.home,
+        name="home",
+    ),
+
     # Admin
     path(
         "admin-login/",
@@ -145,6 +152,21 @@ urlpatterns = [
         "add-customer/",
         views.add_customer,
         name="add_customer"
+    ),
+
+    path(
+        "api/distributor/customers/register/",
+        views.distributor_customer_register_api,
+        name="distributor_customer_register_api",
+    ),
+    path(
+        "api/distributor/register-customer/",
+        views.distributor_customer_register_api,
+    ),
+    path(
+        "api/distributor/customers/",
+        views.distributor_customer_list_api,
+        name="distributor_customer_list_api",
     ),
 
     path(
