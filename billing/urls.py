@@ -153,6 +153,11 @@ urlpatterns = [
         views.add_customer,
         name="add_customer"
     ),
+    path(
+        "customer-register/",
+        views.add_customer,
+        name="customer_register",
+    ),
 
     path(
         "api/distributor/customers/register/",

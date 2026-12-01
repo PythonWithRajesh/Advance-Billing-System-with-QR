@@ -936,3 +936,84 @@ class DistributorCustomerRegistrationAPITestCase(TestCase):
         self.assertEqual(res_search.status_code, 200)
         self.assertEqual(res_search.json()["count"], 1)
         self.assertEqual(res_search.json()["data"][0]["name"], "Priya Mehta")
+
+
+class CustomerRegistrationFrontendTestCase(TestCase):
+    """
+    Tests for the redesigned Customer Registration front-end (/add-customer/ & /customer-register/).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.add_url = reverse("add_customer")
+        self.register_alias_url = reverse("customer_register")
+
+        self.distributor = User.objects.create_user(
+            username="frontend_dist@enterprise.com",
+            email="frontend_dist@enterprise.com",
+            password="DistributorPassword123",
+        )
+        self.admin = User.objects.create_superuser(
+            username="frontend_admin",
+            email="frontend_admin@enterprise.com",
+            password="AdminPassword123",
+        )
+        self.valid_form_data = {
+            "name": "Neha Patel",
+            "email": "neha.patel@example.com",
+            "phone": "9825012345",
+            "city": "Vadodara",
+            "state": "Gujarat",
+            "pincode": "390001",
+            "address": "101 Alkapuri Society",
+        }
+
+    def test_unauthenticated_redirect(self):
+        response = self.client.get(self.add_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith("/?next="))
+
+    def test_frontend_renders_for_distributor_with_api_connected(self):
+        self.client.force_login(self.distributor)
+        for url in [self.add_url, self.register_alias_url]:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode("utf-8")
+            self.assertIn("Customer Registration", html)
+            self.assertIn("Live Customer Card Preview", html)
+            self.assertIn('data-api-url="/api/distributor/customers/register/"', html)
+            self.assertIn('data-use-api="true"', html)
+            for field in ["name", "email", "phone", "city", "state", "pincode", "address"]:
+                self.assertIn(f'name="{field}"', html)
+
+    def test_frontend_sets_use_api_false_for_superuser(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(self.add_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('data-use-api="false"', response.content.decode("utf-8"))
+
+    def test_fallback_post_validation_errors_rendered(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(self.add_url, {
+            "name": "A",
+            "email": "bad-email",
+            "phone": "123",
+            "city": "",
+            "state": "",
+            "pincode": "99",
+            "address": "no",
+        })
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        self.assertIn("Name must contain at least 2 characters.", html)
+        self.assertIn("Please enter a valid email address.", html)
+        self.assertIn("Phone number must contain exactly 10 digits.", html)
+        self.assertIn("Pincode must contain exactly 6 digits.", html)
+
+    def test_fallback_post_creates_customer_and_redirects(self):
+        self.client.force_login(self.distributor)
+        response = self.client.post(self.add_url, self.valid_form_data, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, self.add_url)
+        self.assertIn("Customer &#x27;Neha Patel&#x27; added successfully.", response.content.decode("utf-8"))
+        self.assertTrue(Customer.objects.filter(email="neha.patel@example.com", phone="9825012345").exists())

@@ -1,52 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Add Customer | Advance Billing</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Registration | Advance Billing</title>
 
     <style>
+        :root {
+            --forest: #022c22;
+            --emerald-dark: #064e3b;
+            --emerald: #047857;
+            --emerald-bright: #10b981;
+            --emerald-soft: #ecfdf5;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #dbe5e1;
+            --bg-page: #f3f7f5;
+            --danger: #dc2626;
+        }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
 
         body {
             min-height: 100vh;
-            background: #f3f7f5;
-            color: #17352d;
+            background: var(--bg-page);
+            color: var(--text-main);
         }
 
-
         /* ================= NAVBAR ================= */
-
         .navbar {
-            height: 70px;
-            background: #022c22;
-
+            height: 68px;
+            background: var(--forest);
             display: flex;
             align-items: center;
             justify-content: space-between;
-
-            padding: 0 6%;
-
-            color: white;
+            padding: 0 5%;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(2, 44, 34, 0.18);
         }
 
         .brand {
-            font-size: 21px;
-            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+
+        .brand-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #059669, #10b981);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 800;
         }
 
         .brand span {
@@ -56,1167 +74,1208 @@
         .nav-right {
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 16px;
         }
 
-        .dashboard-link {
+        .nav-link {
             color: #d1fae5;
             text-decoration: none;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: background 0.15s, color 0.15s;
         }
 
-        .dashboard-link:hover {
-            color: white;
+        .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
         }
 
         .logout-btn {
-            background: #059669;
-            color: white;
-
-            padding: 9px 17px;
-
+            background: #dc2626;
+            color: #ffffff;
+            padding: 8px 15px;
             border-radius: 8px;
-
             text-decoration: none;
-
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
+            transition: background 0.15s;
         }
 
         .logout-btn:hover {
-            background: #047857;
+            background: #b91c1c;
         }
 
-
-        /* ================= MAIN ================= */
-
+        /* ================= MAIN LAYOUT ================= */
         .main {
-            width: 100%;
-            max-width: 1000px;
-
+            max-width: 1120px;
             margin: 0 auto;
-
-            padding: 50px 20px 70px;
+            padding: 38px 20px 64px;
         }
 
-
-        .page-heading {
-            margin-bottom: 25px;
+        .page-topbar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
         }
 
-        .page-heading h1 {
-            font-size: 30px;
-            color: #022c22;
-            margin-bottom: 8px;
-        }
-
-        .page-heading p {
-            color: #6b7f77;
-            font-size: 14px;
-        }
-
-
-        /* ================= ALERT ================= */
-
-        .alert {
-            padding: 14px 17px;
-
-            border-radius: 10px;
-
-            margin-bottom: 20px;
-
-            font-size: 13px;
-        }
-
-        .success-alert {
-            background: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-        }
-
-
-        /* ================= CARD ================= */
-
-        .card {
-            background: white;
-
-            border-radius: 18px;
-
-            border: 1px solid #e1ebe7;
-
-            box-shadow:
-                0 15px 45px rgba(2, 44, 34, 0.08);
-
-            overflow: hidden;
-        }
-
-
-        .card-header {
-            background:
-                linear-gradient(
-                    135deg,
-                    #022c22,
-                    #047857
-                );
-
-            color: white;
-
-            padding: 28px 32px;
-        }
-
-        .card-header h2 {
-            font-size: 21px;
+        .breadcrumb {
+            font-size: 12px;
+            color: var(--text-muted);
             margin-bottom: 6px;
         }
 
-        .card-header p {
-            color: #d1fae5;
+        .breadcrumb a {
+            color: var(--emerald);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        .page-heading h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--forest);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .page-heading p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .topbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-outline-sm {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            background: #ffffff;
+            color: var(--emerald-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
             font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.15s ease;
         }
 
-
-        .card-body {
-            padding: 35px;
+        .btn-outline-sm:hover {
+            border-color: var(--emerald);
+            background: var(--emerald-soft);
         }
 
+        /* ================= SPLIT WRAPPER ================= */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 0.9fr 1.45fr;
+            gap: 24px;
+            align-items: start;
+        }
 
-        /* ================= FORM ================= */
+        /* ================= LEFT OVERVIEW CARD ================= */
+        .side-panel {
+            background: linear-gradient(155deg, #022c22 0%, #064e3b 65%, #047857 100%);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 50px rgba(2, 44, 34, 0.22);
+            position: relative;
+            overflow: hidden;
+        }
 
+        .side-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #a7f3d0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+        }
+
+        .side-panel h2 {
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.25;
+            margin-bottom: 10px;
+        }
+
+        .side-panel > p {
+            font-size: 13px;
+            color: #d1fae5;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* Live Preview Card */
+        .preview-card {
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 22px;
+            backdrop-filter: blur(6px);
+        }
+
+        .preview-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #6ee7b7;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .preview-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+
+        .preview-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+            color: #d1fae5;
+        }
+
+        .preview-meta div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            word-break: break-word;
+        }
+
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #ecfdf5;
+        }
+
+        .check-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: rgba(16, 185, 129, 0.25);
+            color: #6ee7b7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .api-box {
+            background: rgba(2, 44, 34, 0.55);
+            border: 1px dashed rgba(167, 243, 208, 0.4);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 11px;
+            color: #d1fae5;
+        }
+
+        .api-box code {
+            display: inline-block;
+            margin-top: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 3px 7px;
+            border-radius: 4px;
+            color: #6ee7b7;
+            font-size: 11px;
+        }
+
+        /* Recent registered list */
+        .recent-panel {
+            margin-top: 18px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: none;
+        }
+
+        .recent-panel.show {
+            display: block;
+        }
+
+        .recent-panel h3 {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--forest);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .recent-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--emerald-soft);
+            border: 1px solid #a7f3d0;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .recent-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recent-item strong {
+            color: var(--forest);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .recent-item span {
+            color: var(--emerald);
+        }
+
+        /* ================= RIGHT FORM CARD ================= */
+        .form-card {
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 50px rgba(2, 44, 34, 0.08);
+            overflow: hidden;
+        }
+
+        .form-card-header {
+            padding: 26px 32px;
+            border-bottom: 1px solid #e6efeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #fbfdfc;
+        }
+
+        .form-card-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--forest);
+            margin-bottom: 3px;
+        }
+
+        .form-card-header p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .completion-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            border: 1px solid #a7f3d0;
+            white-space: nowrap;
+        }
+
+        .form-card-body {
+            padding: 30px 32px;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .alert-success {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .alert-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .alert-link {
+            padding: 6px 11px;
+            border-radius: 7px;
+            background: #047857;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .alert-link:hover {
+            background: #065f46;
+        }
+
+        #dynamicAlert {
+            display: none;
+        }
+
+        #dynamicAlert.show {
+            display: flex;
+        }
+
+        /* Form Grid */
         .form-grid {
             display: grid;
-
-            grid-template-columns:
-                repeat(2, 1fr);
-
-            gap: 21px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
         }
-
 
         .form-group {
             display: flex;
             flex-direction: column;
         }
 
-
         .form-group.full {
             grid-column: 1 / -1;
         }
 
-
-        label {
+        .form-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             font-size: 12px;
-
             font-weight: 700;
-
-            color: #536b63;
-
-            margin-bottom: 8px;
+            color: #374151;
+            margin-bottom: 6px;
         }
 
-
-        .required {
-            color: #dc2626;
+        .req {
+            color: var(--danger);
+            margin-left: 2px;
         }
 
+        .hint {
+            font-size: 11px;
+            font-weight: 400;
+            color: #94a3b8;
+        }
 
-        input,
-        textarea,
-        select {
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 13px;
+            width: 17px;
+            height: 17px;
+            color: #94a3b8;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-icon.textarea-icon {
+            top: 14px;
+        }
+
+        .input-icon svg {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .form-control {
             width: 100%;
-
-            padding: 13px 14px;
-
-            border: 1px solid #d6e3de;
-
-            border-radius: 9px;
-
-            background: #fbfdfc;
-
-            color: #17352d;
-
+            padding: 11px 14px 11px 40px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            background: #f8fafc;
+            color: var(--text-main);
             font-size: 14px;
-
             outline: none;
-
-            transition: .2s;
+            transition: all 0.2s ease;
         }
 
-
-        textarea {
-            min-height: 110px;
-
+        textarea.form-control {
+            min-height: 98px;
             resize: vertical;
+            padding-top: 12px;
+            line-height: 1.5;
         }
 
-
-        input:focus,
-        textarea:focus,
-        select:focus {
-            border-color: #059669;
-
-            background: white;
-
-            box-shadow:
-                0 0 0 3px rgba(
-                    5,
-                    150,
-                    105,
-                    .10
-                );
+        .form-control::placeholder {
+            color: #94a3b8;
+            font-size: 13px;
         }
 
+        .form-control:focus {
+            background: #ffffff;
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+        }
 
-        input.invalid,
-        textarea.invalid {
-            border-color: #dc2626;
+        .form-control.valid {
+            border-color: var(--emerald-bright);
+            background: #ffffff;
+        }
 
+        .form-control.invalid {
+            border-color: var(--danger);
             background: #fffafa;
         }
 
-
-        input.valid,
-        textarea.valid {
-            border-color: #10b981;
-        }
-
-
         .field-error {
-            color: #dc2626;
-
+            color: var(--danger);
             font-size: 11px;
-
-            margin-top: 6px;
-
+            font-weight: 600;
+            margin-top: 5px;
             min-height: 15px;
         }
 
-
-        /* ================= ACTIONS ================= */
-
+        /* Actions */
         .actions {
-            margin-top: 28px;
-
-            padding-top: 25px;
-
-            border-top: 1px solid #e8efec;
-
+            margin-top: 24px;
+            padding-top: 22px;
+            border-top: 1px solid #e6efeb;
             display: flex;
-
-            justify-content: flex-end;
-
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
             gap: 12px;
         }
 
+        .actions-right {
+            display: flex;
+            gap: 10px;
+        }
 
         .btn {
             border: none;
-
             padding: 12px 22px;
-
-            border-radius: 9px;
-
+            border-radius: 10px;
             font-size: 13px;
-
             font-weight: 700;
-
             cursor: pointer;
-
             text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.15s ease;
         }
 
+        .btn-reset {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .btn-reset:hover {
+            background: #e2e8f0;
+        }
 
         .cancel-btn {
             background: #e8efec;
-
-            color: #245047;
+            color: #1f4d43;
         }
-
 
         .cancel-btn:hover {
-            background: #dce8e3;
+            background: #d7e5df;
         }
-
 
         .save-btn {
-            background: #047857;
-
-            color: white;
+            background: linear-gradient(135deg, #047857, #059669);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(4, 120, 87, 0.24);
         }
-
 
         .save-btn:hover {
-            background: #065f46;
+            background: linear-gradient(135deg, #065f46, #047857);
+            transform: translateY(-1px);
         }
 
+        .save-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
 
         /* ================= RESPONSIVE ================= */
-
-        @media (max-width: 700px) {
-
-            .navbar {
-                padding: 0 20px;
+        @media (max-width: 920px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
             }
+        }
 
-            .dashboard-link {
+        @media (max-width: 640px) {
+            .navbar {
+                padding: 0 16px;
+            }
+            .nav-link.hide-mobile {
                 display: none;
             }
-
-            .main {
-                padding: 35px 15px 50px;
+            .form-card-header, .form-card-body {
+                padding: 22px 18px;
             }
-
-            .page-heading h1 {
-                font-size: 25px;
-            }
-
-            .card-header {
-                padding: 24px;
-            }
-
-            .card-body {
-                padding: 25px 20px;
-            }
-
             .form-grid {
                 grid-template-columns: 1fr;
             }
-
             .form-group.full {
                 grid-column: auto;
             }
-
-            .actions {
+            .actions, .actions-right {
                 flex-direction: column;
+                width: 100%;
             }
-
             .btn {
                 width: 100%;
-                text-align: center;
             }
-
         }
-
     </style>
-
 </head>
-
-
 <body>
 
-
     <!-- ================= NAVBAR ================= -->
-
     <nav class="navbar">
-
-        <div class="brand">
-            Advance <span>Billing</span>
-        </div>
-
+        <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
+            <span class="brand-badge">AB</span>
+            <div>Advance <span>Billing</span></div>
+        </a>
 
         <div class="nav-right">
-
-            <a
-                href="{% url 'distributor_dashboard' %}"
-                class="dashboard-link"
-            >
+            <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="nav-link">
                 Dashboard
             </a>
-
-            <a
-                href="{% url 'user_logout' %}"
-                class="logout-btn"
-            >
+            <a href="{% url 'customer_list' %}" class="nav-link hide-mobile">
+                Customers
+            </a>
+            <a href="{% url 'create_invoice' %}" class="nav-link hide-mobile">
+                Create Invoice
+            </a>
+            <a href="{% url 'user_logout' %}" class="logout-btn">
                 Logout
             </a>
-
         </div>
-
     </nav>
 
-
     <!-- ================= MAIN ================= -->
-
     <main class="main">
 
+        <div class="page-topbar">
+            <div class="page-heading">
+                <div class="breadcrumb">
+                    <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}">Dashboard</a>
+                    &rsaquo; <a href="{% url 'customer_list' %}">Customers</a>
+                    &rsaquo; Register Customer
+                </div>
+                <h1>Customer Registration</h1>
+                <p>Onboard a new customer profile for GST invoicing and dynamic QR billing.</p>
+            </div>
 
-        <div class="page-heading">
-
-            <h1>
-                Add New Customer
-            </h1>
-
-            <p>
-                Enter customer details to create a new customer record.
-            </p>
-
+            <div class="topbar-actions">
+                <a href="{% url 'customer_list' %}" class="btn-outline-sm">
+                    View All Customers &rarr;
+                </a>
+            </div>
         </div>
 
+        <div class="layout-grid">
 
-        <!-- ================= SUCCESS MESSAGE ================= -->
+            <!-- LEFT SIDEBAR: LIVE PREVIEW & API INFO -->
+            <div>
+                <div class="side-panel">
+                    <div class="side-pill">DISTRIBUTOR ONBOARDING</div>
+                    <h2>Instant Customer Profile Setup</h2>
+                    <p>Registered customers become immediately available for invoice generation, QR verification, and PDF exports.</p>
 
-        {% if messages %}
+                    <div class="preview-card">
+                        <div class="preview-label">Live Customer Card Preview</div>
+                        <div class="preview-name" id="previewName">Customer Name</div>
+                        <div class="preview-meta">
+                            <div id="previewEmail">✉ customer@example.com</div>
+                            <div id="previewPhone">☎ +91 ••••••••••</div>
+                            <div id="previewLocation">⌖ City, State - Pincode</div>
+                        </div>
+                    </div>
 
-            {% for message in messages %}
+                    <div class="checklist">
+                        <div class="check-item">
+                            <span class="check-dot">✓</span>
+                            <span>Real-time validation for phone (10 digits) &amp; pincode (6 digits)</span>
+                        </div>
+                        <div class="check-item">
+                            <span class="check-dot">✓</span>
+                            <span>Duplicate email &amp; phone protection via REST API</span>
+                        </div>
+                        <div class="check-item">
+                            <span class="check-dot">✓</span>
+                            <span>Auto-synced with Create Invoice &amp; QR Generator</span>
+                        </div>
+                    </div>
 
-                <div class="alert success-alert">
-                    ✓ {{ message }}
+                    <div class="api-box">
+                        <div>REST API Endpoint Connected:</div>
+                        <code>POST /api/distributor/customers/register/</code>
+                    </div>
                 </div>
 
-            {% endfor %}
-
-        {% endif %}
-
-
-        <!-- ================= CARD ================= -->
-
-        <div class="card">
-
-
-            <div class="card-header">
-
-                <h2>
-                    Customer Information
-                </h2>
-
-                <p>
-                    All fields marked with * are required.
-                </p>
-
+                <!-- Session Registered Customers -->
+                <div class="recent-panel" id="recentPanel">
+                    <h3>Registered This Session</h3>
+                    <div id="recentList"></div>
+                </div>
             </div>
 
+            <!-- RIGHT PANEL: REGISTRATION FORM -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <div>
+                        <h2>Customer Details</h2>
+                        <p>Fields marked with <span class="required">*</span> are mandatory.</p>
+                    </div>
+                    <div class="completion-badge" id="completionBadge">0 / 7 Ready</div>
+                </div>
 
-            <div class="card-body">
+                <div class="form-card-body">
 
-
-                <form
-                    method="POST"
-                    id="customerForm"
-                    novalidate
-                >
-
-                    {% csrf_token %}
-
-
-                    <div class="form-grid">
-
-
-                        <!-- NAME -->
-
-                        <div class="form-group">
-
-                            <label for="name">
-                                Customer Name
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="name"
-                                name="name"
-                                value="{{ form_name|default:'' }}"
-                                placeholder="Enter customer name"
-                                maxlength="100"
-                                autocomplete="name"
-                                class="{% if errors.name %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.name %}
-                                    {{ errors.name }}
-                                {% endif %}
+                    <!-- Django server-side messages -->
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-success">
+                                <span>✓ {{ message }}</span>
                             </div>
+                        {% endfor %}
+                    {% endif %}
 
+                    <!-- Dynamic API alert banner -->
+                    <div class="alert" id="dynamicAlert" role="alert">
+                        <span id="dynamicAlertText"></span>
+                        <div class="alert-actions" id="dynamicAlertActions" style="display: none;">
+                            <a href="{% url 'customer_list' %}" class="alert-link">Customer List</a>
+                            <a href="{% url 'create_invoice' %}" class="alert-link">Create Invoice</a>
                         </div>
-
-
-                        <!-- EMAIL -->
-
-                        <div class="form-group">
-
-                            <label for="email">
-                                Email Address
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                value="{{ form_email|default:'' }}"
-                                placeholder="customer@example.com"
-                                maxlength="150"
-                                autocomplete="email"
-                                class="{% if errors.email %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.email %}
-                                    {{ errors.email }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
-                        <!-- PHONE -->
-
-                        <div class="form-group">
-
-                            <label for="phone">
-                                Phone Number
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="phone"
-                                name="phone"
-                                value="{{ form_phone|default:'' }}"
-                                placeholder="10 digit phone number"
-                                maxlength="10"
-                                inputmode="numeric"
-                                autocomplete="tel"
-                                class="{% if errors.phone %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.phone %}
-                                    {{ errors.phone }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
-                        <!-- CITY -->
-
-                        <div class="form-group">
-
-                            <label for="city">
-                                City
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="city"
-                                name="city"
-                                value="{{ form_city|default:'' }}"
-                                placeholder="Enter city"
-                                maxlength="100"
-                                class="{% if errors.city %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.city %}
-                                    {{ errors.city }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
-                        <!-- STATE -->
-
-                        <div class="form-group">
-
-                            <label for="state">
-                                State
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="state"
-                                name="state"
-                                value="{{ form_state|default:'' }}"
-                                placeholder="Enter state"
-                                maxlength="100"
-                                class="{% if errors.state %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.state %}
-                                    {{ errors.state }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
-                        <!-- PINCODE -->
-
-                        <div class="form-group">
-
-                            <label for="pincode">
-                                Pincode
-                                <span class="required">*</span>
-                            </label>
-
-                            <input
-                                type="text"
-                                id="pincode"
-                                name="pincode"
-                                value="{{ form_pincode|default:'' }}"
-                                placeholder="6 digit pincode"
-                                maxlength="6"
-                                inputmode="numeric"
-                                class="{% if errors.pincode %}invalid{% endif %}"
-                            >
-
-                            <div class="field-error">
-                                {% if errors.pincode %}
-                                    {{ errors.pincode }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
-                        <!-- ADDRESS -->
-
-                        <div class="form-group full">
-
-                            <label for="address">
-                                Address
-                                <span class="required">*</span>
-                            </label>
-
-                            <textarea
-                                id="address"
-                                name="address"
-                                placeholder="Enter complete customer address"
-                                class="{% if errors.address %}invalid{% endif %}"
-                            >{{ form_address|default:'' }}</textarea>
-
-                            <div class="field-error">
-                                {% if errors.address %}
-                                    {{ errors.address }}
-                                {% endif %}
-                            </div>
-
-                        </div>
-
-
                     </div>
 
+                    <form
+                        method="POST"
+                        action="{% url 'add_customer' %}"
+                        id="customerForm"
+                        data-api-url="{% url 'distributor_customer_register_api' %}"
+                        data-use-api="{% if not request.user.is_superuser %}true{% else %}false{% endif %}"
+                        novalidate
+                    >
+                        {% csrf_token %}
 
-                    <!-- ================= ACTIONS ================= -->
+                        <div class="form-grid">
 
-                    <div class="actions">
+                            <!-- NAME -->
+                            <div class="form-group">
+                                <label for="name">
+                                    <span>Customer Name<span class="req">*</span></span>
+                                    <span class="hint">Letters &amp; spaces</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="name"
+                                        name="name"
+                                        value="{{ form_name|default:'' }}"
+                                        placeholder="e.g. Rajesh Lagdhir"
+                                        maxlength="100"
+                                        autocomplete="name"
+                                        class="form-control {% if errors.name %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-name">{% if errors.name %}{{ errors.name }}{% endif %}</div>
+                            </div>
 
-                        <a
-                            href="{% url 'distributor_dashboard' %}"
-                            class="btn cancel-btn"
-                        >
-                            ← Cancel
-                        </a>
+                            <!-- EMAIL -->
+                            <div class="form-group">
+                                <label for="email">
+                                    <span>Email Address<span class="req">*</span></span>
+                                    <span class="hint">For digital invoices</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    </span>
+                                    <input
+                                        type="email"
+                                        id="email"
+                                        name="email"
+                                        value="{{ form_email|default:'' }}"
+                                        placeholder="customer@example.com"
+                                        maxlength="150"
+                                        autocomplete="email"
+                                        class="form-control {% if errors.email %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-email">{% if errors.email %}{{ errors.email }}{% endif %}</div>
+                            </div>
 
-                        <button
-                            type="submit"
-                            class="btn save-btn"
-                        >
-                            Add Customer
-                        </button>
+                            <!-- PHONE -->
+                            <div class="form-group">
+                                <label for="phone">
+                                    <span>Phone Number<span class="req">*</span></span>
+                                    <span class="hint">10 digits</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="phone"
+                                        name="phone"
+                                        value="{{ form_phone|default:'' }}"
+                                        placeholder="9876501234"
+                                        maxlength="10"
+                                        inputmode="numeric"
+                                        autocomplete="tel"
+                                        class="form-control {% if errors.phone %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-phone">{% if errors.phone %}{{ errors.phone }}{% endif %}</div>
+                            </div>
 
-                    </div>
+                            <!-- CITY -->
+                            <div class="form-group">
+                                <label for="city">
+                                    <span>City<span class="req">*</span></span>
+                                    <span class="hint">Billing city</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="city"
+                                        name="city"
+                                        value="{{ form_city|default:'' }}"
+                                        placeholder="e.g. Ahmedabad"
+                                        maxlength="100"
+                                        class="form-control {% if errors.city %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-city">{% if errors.city %}{{ errors.city }}{% endif %}</div>
+                            </div>
 
+                            <!-- STATE -->
+                            <div class="form-group">
+                                <label for="state">
+                                    <span>State<span class="req">*</span></span>
+                                    <span class="hint">State / Region</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="state"
+                                        name="state"
+                                        value="{{ form_state|default:'' }}"
+                                        placeholder="e.g. Gujarat"
+                                        maxlength="100"
+                                        class="form-control {% if errors.state %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-state">{% if errors.state %}{{ errors.state }}{% endif %}</div>
+                            </div>
 
-                </form>
+                            <!-- PINCODE -->
+                            <div class="form-group">
+                                <label for="pincode">
+                                    <span>Pincode<span class="req">*</span></span>
+                                    <span class="hint">6 digits</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon">
+                                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        id="pincode"
+                                        name="pincode"
+                                        value="{{ form_pincode|default:'' }}"
+                                        placeholder="380015"
+                                        maxlength="6"
+                                        inputmode="numeric"
+                                        class="form-control {% if errors.pincode %}invalid{% endif %}"
+                                        required
+                                    >
+                                </div>
+                                <div class="field-error" id="error-pincode">{% if errors.pincode %}{{ errors.pincode }}{% endif %}</div>
+                            </div>
 
+                            <!-- ADDRESS -->
+                            <div class="form-group full">
+                                <label for="address">
+                                    <span>Street Address<span class="req">*</span></span>
+                                    <span class="hint">Minimum 5 characters</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-icon textarea-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                    </span>
+                                    <textarea
+                                        id="address"
+                                        name="address"
+                                        placeholder="Enter complete billing address (building, street, landmark)"
+                                        class="form-control {% if errors.address %}invalid{% endif %}"
+                                        required
+                                    >{{ form_address|default:'' }}</textarea>
+                                </div>
+                                <div class="field-error" id="error-address">{% if errors.address %}{{ errors.address }}{% endif %}</div>
+                            </div>
+
+                        </div>
+
+                        <div class="actions">
+                            <button type="button" class="btn btn-reset" id="resetBtn">
+                                Clear Form
+                            </button>
+
+                            <div class="actions-right">
+                                <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="btn cancel-btn">
+                                    Cancel
+                                </a>
+
+                                <button type="submit" class="btn save-btn" id="submitBtn">
+                                    <span class="spinner" id="btnSpinner"></span>
+                                    <span id="btnText">Register Customer</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </form>
+
+                </div>
             </div>
 
         </div>
-
     </main>
 
-
-    <!-- ================= JAVASCRIPT ================= -->
-
     <script>
+        const form = document.getElementById("customerForm");
+        const inputs = {
+            name: document.getElementById("name"),
+            email: document.getElementById("email"),
+            phone: document.getElementById("phone"),
+            city: document.getElementById("city"),
+            state: document.getElementById("state"),
+            pincode: document.getElementById("pincode"),
+            address: document.getElementById("address"),
+        };
 
-        const form =
-            document.getElementById("customerForm");
+        const previewName = document.getElementById("previewName");
+        const previewEmail = document.getElementById("previewEmail");
+        const previewPhone = document.getElementById("previewPhone");
+        const previewLocation = document.getElementById("previewLocation");
+        const completionBadge = document.getElementById("completionBadge");
 
-        const nameInput =
-            document.getElementById("name");
+        const dynamicAlert = document.getElementById("dynamicAlert");
+        const dynamicAlertText = document.getElementById("dynamicAlertText");
+        const dynamicAlertActions = document.getElementById("dynamicAlertActions");
 
-        const emailInput =
-            document.getElementById("email");
+        const submitBtn = document.getElementById("submitBtn");
+        const btnSpinner = document.getElementById("btnSpinner");
+        const btnText = document.getElementById("btnText");
+        const resetBtn = document.getElementById("resetBtn");
+        const recentPanel = document.getElementById("recentPanel");
+        const recentList = document.getElementById("recentList");
 
-        const phoneInput =
-            document.getElementById("phone");
-
-        const addressInput =
-            document.getElementById("address");
-
-        const cityInput =
-            document.getElementById("city");
-
-        const stateInput =
-            document.getElementById("state");
-
-        const pincodeInput =
-            document.getElementById("pincode");
-
-
-        function showError(input, message) {
-
+        function showError(fieldKey, message) {
+            const input = inputs[fieldKey];
             input.classList.remove("valid");
             input.classList.add("invalid");
-
-            const error =
-                input.parentElement.querySelector(
-                    ".field-error"
-                );
-
-            if (error) {
-                error.textContent = message;
-            }
+            const errorEl = document.getElementById("error-" + fieldKey);
+            if (errorEl) errorEl.textContent = message;
         }
 
-
-        function clearError(input) {
-
+        function clearError(fieldKey) {
+            const input = inputs[fieldKey];
             input.classList.remove("invalid");
             input.classList.add("valid");
-
-            const error =
-                input.parentElement.querySelector(
-                    ".field-error"
-                );
-
-            if (error) {
-                error.textContent = "";
-            }
+            const errorEl = document.getElementById("error-" + fieldKey);
+            if (errorEl) errorEl.textContent = "";
         }
 
+        const validators = {
+            name(val) {
+                if (!val) return "Customer name is required.";
+                if (val.length < 2) return "Name must contain at least 2 characters.";
+                if (!/^[A-Za-z\s]+$/.test(val)) return "Name can contain only letters and spaces.";
+                return "";
+            },
+            email(val) {
+                if (!val) return "Email address is required.";
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return "Please enter a valid email address.";
+                return "";
+            },
+            phone(val) {
+                if (!val) return "Phone number is required.";
+                if (!/^\d{10}$/.test(val)) return "Phone number must contain exactly 10 digits.";
+                return "";
+            },
+            city(val) {
+                if (!val) return "City is required.";
+                if (val.length < 2) return "Please enter a valid city.";
+                return "";
+            },
+            state(val) {
+                if (!val) return "State is required.";
+                if (val.length < 2) return "Please enter a valid state.";
+                return "";
+            },
+            pincode(val) {
+                if (!val) return "Pincode is required.";
+                if (!/^\d{6}$/.test(val)) return "Pincode must contain exactly 6 digits.";
+                return "";
+            },
+            address(val) {
+                if (!val) return "Address is required.";
+                if (val.length < 5) return "Please enter a valid address.";
+                return "";
+            },
+        };
 
-        // =========================
-        // NAME
-        // =========================
+        function validateField(key) {
+            const val = inputs[key].value.trim();
+            const msg = validators[key](val);
+            if (msg) {
+                showError(key, msg);
+                return false;
+            }
+            clearError(key);
+            return true;
+        }
 
-        nameInput.addEventListener(
-            "input",
-            function () {
+        function updateLivePreview() {
+            const n = inputs.name.value.trim();
+            const e = inputs.email.value.trim();
+            const p = inputs.phone.value.trim();
+            const c = inputs.city.value.trim();
+            const s = inputs.state.value.trim();
+            const pin = inputs.pincode.value.trim();
 
-                const value =
-                    nameInput.value.trim();
+            previewName.textContent = n || "Customer Name";
+            previewEmail.textContent = "✉ " + (e || "customer@example.com");
+            previewPhone.textContent = "☎ +91 " + (p || "••••••••••");
 
-                if (!value) {
+            const locParts = [];
+            if (c) locParts.push(c);
+            if (s) locParts.push(s);
+            const locText = locParts.length ? locParts.join(", ") : "City, State";
+            previewLocation.textContent = "⌖ " + locText + (pin ? " - " + pin : " - Pincode");
 
-                    showError(
-                        nameInput,
-                        "Customer name is required."
+            let validCount = 0;
+            Object.keys(validators).forEach((key) => {
+                if (!validators[key](inputs[key].value.trim())) validCount++;
+            });
+            completionBadge.textContent = `${validCount} / 7 Ready`;
+        }
+
+        inputs.phone.addEventListener("input", () => {
+            inputs.phone.value = inputs.phone.value.replace(/\D/g, "").slice(0, 10);
+        });
+
+        inputs.pincode.addEventListener("input", () => {
+            inputs.pincode.value = inputs.pincode.value.replace(/\D/g, "").slice(0, 6);
+        });
+
+        Object.keys(inputs).forEach((key) => {
+            inputs[key].addEventListener("input", () => {
+                validateField(key);
+                updateLivePreview();
+            });
+            inputs[key].addEventListener("blur", () => {
+                if (inputs[key].value.trim() !== "") {
+                    validateField(key);
+                }
+            });
+        });
+
+        function resetFormState() {
+            form.reset();
+            Object.keys(inputs).forEach((key) => {
+                inputs[key].classList.remove("valid", "invalid");
+                const errorEl = document.getElementById("error-" + key);
+                if (errorEl) errorEl.textContent = "";
+            });
+            updateLivePreview();
+        }
+
+        resetBtn.addEventListener("click", () => {
+            resetFormState();
+            dynamicAlert.classList.remove("show");
+        });
+
+        function showBanner(type, message, showLinks = false) {
+            dynamicAlert.className = `alert ${type === "success" ? "alert-success" : "alert-error"} show`;
+            dynamicAlertText.textContent = message;
+            dynamicAlertActions.style.display = showLinks ? "flex" : "none";
+        }
+
+        function appendRecentCustomer(customer) {
+            recentPanel.classList.add("show");
+            const item = document.createElement("div");
+            item.className = "recent-item";
+            item.innerHTML = `<strong>${escapeHtml(customer.name)} (#${customer.id})</strong><span>${escapeHtml(customer.phone)} • ${escapeHtml(customer.city)}, ${escapeHtml(customer.state)}</span>`;
+            recentList.prepend(item);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text ?? "";
+            return div.innerHTML;
+        }
+
+        form.addEventListener("submit", async function (event) {
+            let allValid = true;
+            Object.keys(validators).forEach((key) => {
+                if (!validateField(key)) {
+                    allValid = false;
+                }
+            });
+
+            if (!allValid) {
+                event.preventDefault();
+                showBanner("error", "Please fix the highlighted validation errors before submitting.");
+                return;
+            }
+
+            // Use REST API for Distributor accounts; fallback to standard POST for superusers
+            const useApi = form.dataset.useApi === "true" && typeof fetch === "function";
+            if (!useApi) {
+                return;
+            }
+
+            event.preventDefault();
+            submitBtn.disabled = true;
+            btnSpinner.style.display = "inline-block";
+            btnText.textContent = "Registering...";
+
+            const payload = {
+                name: inputs.name.value.trim(),
+                email: inputs.email.value.trim().toLowerCase(),
+                phone: inputs.phone.value.trim(),
+                city: inputs.city.value.trim(),
+                state: inputs.state.value.trim(),
+                pincode: inputs.pincode.value.trim(),
+                address: inputs.address.value.trim(),
+            };
+
+            try {
+                const response = await fetch(form.dataset.apiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify(payload),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showBanner(
+                        "success",
+                        `✓ Customer '${result.data.name}' registered successfully (ID #${result.data.id}).`,
+                        true
                     );
-
-                } else if (value.length < 2) {
-
-                    showError(
-                        nameInput,
-                        "Name must contain at least 2 characters."
-                    );
-
-                } else if (
-                    !/^[A-Za-z\s]+$/.test(value)
-                ) {
-
-                    showError(
-                        nameInput,
-                        "Name can contain only letters and spaces."
-                    );
-
+                    appendRecentCustomer(result.data);
+                    resetFormState();
                 } else {
-
-                    clearError(nameInput);
-
+                    if (result.errors) {
+                        Object.entries(result.errors).forEach(([field, msg]) => {
+                            if (inputs[field]) {
+                                showError(field, msg);
+                            }
+                        });
+                    }
+                    showBanner("error", result.message || "Unable to register customer. Please review your entries.");
                 }
-
+            } catch (err) {
+                // Fallback to traditional form submission on unexpected network failure
+                form.dataset.useApi = "false";
+                form.submit();
+                return;
+            } finally {
+                submitBtn.disabled = false;
+                btnSpinner.style.display = "none";
+                btnText.textContent = "Register Customer";
             }
-        );
+        });
 
-
-        // =========================
-        // EMAIL
-        // =========================
-
-        emailInput.addEventListener(
-            "input",
-            function () {
-
-                const value =
-                    emailInput.value.trim();
-
-                const pattern =
-                    /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-                if (!value) {
-
-                    showError(
-                        emailInput,
-                        "Email address is required."
-                    );
-
-                } else if (!pattern.test(value)) {
-
-                    showError(
-                        emailInput,
-                        "Please enter a valid email address."
-                    );
-
-                } else {
-
-                    clearError(emailInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // PHONE
-        // =========================
-
-        phoneInput.addEventListener(
-            "input",
-            function () {
-
-                phoneInput.value =
-                    phoneInput.value
-                    .replace(/\D/g, "")
-                    .slice(0, 10);
-
-                const value =
-                    phoneInput.value;
-
-                if (!value) {
-
-                    showError(
-                        phoneInput,
-                        "Phone number is required."
-                    );
-
-                } else if (
-                    value.length !== 10
-                ) {
-
-                    showError(
-                        phoneInput,
-                        "Phone number must contain exactly 10 digits."
-                    );
-
-                } else {
-
-                    clearError(phoneInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // ADDRESS
-        // =========================
-
-        addressInput.addEventListener(
-            "input",
-            function () {
-
-                const value =
-                    addressInput.value.trim();
-
-                if (!value) {
-
-                    showError(
-                        addressInput,
-                        "Address is required."
-                    );
-
-                } else if (value.length < 5) {
-
-                    showError(
-                        addressInput,
-                        "Please enter a valid address."
-                    );
-
-                } else {
-
-                    clearError(addressInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // CITY
-        // =========================
-
-        cityInput.addEventListener(
-            "input",
-            function () {
-
-                const value =
-                    cityInput.value.trim();
-
-                if (!value) {
-
-                    showError(
-                        cityInput,
-                        "City is required."
-                    );
-
-                } else if (value.length < 2) {
-
-                    showError(
-                        cityInput,
-                        "Please enter a valid city."
-                    );
-
-                } else {
-
-                    clearError(cityInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // STATE
-        // =========================
-
-        stateInput.addEventListener(
-            "input",
-            function () {
-
-                const value =
-                    stateInput.value.trim();
-
-                if (!value) {
-
-                    showError(
-                        stateInput,
-                        "State is required."
-                    );
-
-                } else if (value.length < 2) {
-
-                    showError(
-                        stateInput,
-                        "Please enter a valid state."
-                    );
-
-                } else {
-
-                    clearError(stateInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // PINCODE
-        // =========================
-
-        pincodeInput.addEventListener(
-            "input",
-            function () {
-
-                pincodeInput.value =
-                    pincodeInput.value
-                    .replace(/\D/g, "")
-                    .slice(0, 6);
-
-                const value =
-                    pincodeInput.value;
-
-                if (!value) {
-
-                    showError(
-                        pincodeInput,
-                        "Pincode is required."
-                    );
-
-                } else if (
-                    value.length !== 6
-                ) {
-
-                    showError(
-                        pincodeInput,
-                        "Pincode must contain exactly 6 digits."
-                    );
-
-                } else {
-
-                    clearError(pincodeInput);
-
-                }
-
-            }
-        );
-
-
-        // =========================
-        // FORM SUBMIT
-        // =========================
-
-        form.addEventListener(
-            "submit",
-            function (event) {
-
-                let valid = true;
-
-
-                const name =
-                    nameInput.value.trim();
-
-                const email =
-                    emailInput.value.trim();
-
-                const phone =
-                    phoneInput.value.trim();
-
-                const address =
-                    addressInput.value.trim();
-
-                const city =
-                    cityInput.value.trim();
-
-                const state =
-                    stateInput.value.trim();
-
-                const pincode =
-                    pincodeInput.value.trim();
-
-
-                // NAME
-
-                if (
-                    !name ||
-                    name.length < 2 ||
-                    !/^[A-Za-z\s]+$/.test(name)
-                ) {
-
-                    showError(
-                        nameInput,
-                        "Please enter a valid customer name."
-                    );
-
-                    valid = false;
-                }
-
-
-                // EMAIL
-
-                if (
-                    !email ||
-                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-                ) {
-
-                    showError(
-                        emailInput,
-                        "Please enter a valid email address."
-                    );
-
-                    valid = false;
-                }
-
-
-                // PHONE
-
-                if (
-                    !/^\d{10}$/.test(phone)
-                ) {
-
-                    showError(
-                        phoneInput,
-                        "Phone number must contain exactly 10 digits."
-                    );
-
-                    valid = false;
-                }
-
-
-                // ADDRESS
-
-                if (
-                    !address ||
-                    address.length < 5
-                ) {
-
-                    showError(
-                        addressInput,
-                        "Please enter a valid address."
-                    );
-
-                    valid = false;
-                }
-
-
-                // CITY
-
-                if (
-                    !city ||
-                    city.length < 2
-                ) {
-
-                    showError(
-                        cityInput,
-                        "Please enter a valid city."
-                    );
-
-                    valid = false;
-                }
-
-
-                // STATE
-
-                if (
-                    !state ||
-                    state.length < 2
-                ) {
-
-                    showError(
-                        stateInput,
-                        "Please enter a valid state."
-                    );
-
-                    valid = false;
-                }
-
-
-                // PINCODE
-
-                if (
-                    !/^\d{6}$/.test(pincode)
-                ) {
-
-                    showError(
-                        pincodeInput,
-                        "Pincode must contain exactly 6 digits."
-                    );
-
-                    valid = false;
-                }
-
-
-                if (!valid) {
-                    event.preventDefault();
-                }
-
-            }
-        );
-
+        updateLivePreview();
     </script>
 
 </body>
-
 </html>
