@@ -37,9 +37,12 @@ from .utils import (
     generate_admin_reset_token,
     verify_admin_reset_token,
     parse_api_request_data,
+    authenticate_api_user,
     authenticate_distributor_api,
     validate_customer_payload,
     serialize_customer,
+    validate_product_payload,
+    serialize_product,
 )
 from .email_service import (
     get_client_ip,
@@ -48,6 +51,7 @@ from .email_service import (
 )
 
 from django.db import models
+from django.db.models import ProtectedError
 
 
 def home(request):
@@ -1690,158 +1694,54 @@ def delete_customer(request, customer_id):
     return redirect("customer_list")
 
 
+def _product_form_error_context(raw_form, errors, extra=None):
+    """Build consistent template context for product create/edit validation errors."""
+    context = {
+        "errors": errors,
+        "form_name": raw_form["name"],
+        "form_category": raw_form["category"],
+        "form_price": raw_form["price"],
+        "form_stock": raw_form["stock"],
+        "form_gst_rate": raw_form["gst_rate"],
+        "form_description": raw_form["description"],
+        "categories": Product.CATEGORY_CHOICES,
+    }
+    if extra:
+        context.update(extra)
+    return context
+
+
 @login_required
 def add_product(request):
-
+    """Create a new product via the web catalog form."""
     if request.method == "POST":
-
-        name = request.POST.get("name", "").strip()
-        category = request.POST.get("category", "").strip()
-        price = request.POST.get("price", "").strip()
-        stock = request.POST.get("stock", "").strip()
-        gst_rate = request.POST.get("gst_rate", "").strip()
-        description = request.POST.get("description", "").strip()
-
-        errors = {}
-
-        # ================= NAME VALIDATION =================
-
-        if not name:
-            errors["name"] = "Product name is required."
-
-        elif len(name) < 2:
-            errors["name"] = (
-                "Product name must contain at least 2 characters."
-            )
-
-        # ================= CATEGORY VALIDATION =================
-
-        valid_categories = [
-            value
-            for value, label in Product.CATEGORY_CHOICES
-        ]
-
-        if not category:
-            errors["category"] = "Please select a category."
-
-        elif category not in valid_categories:
-            errors["category"] = "Please select a valid category."
-
-        # ================= PRICE VALIDATION =================
-
-        price_value = None
-
-        if not price:
-            errors["price"] = "Price is required."
-
-        else:
-            try:
-                price_value = float(price)
-
-                if price_value <= 0:
-                    errors["price"] = "Price must be greater than 0."
-
-            except ValueError:
-                errors["price"] = "Please enter a valid price."
-
-        # ================= STOCK VALIDATION =================
-
-        stock_value = None
-
-        if not stock:
-            errors["stock"] = "Stock quantity is required."
-
-        else:
-            try:
-                stock_value = int(stock)
-
-                if stock_value < 0:
-                    errors["stock"] = (
-                        "Stock cannot be negative."
-                    )
-
-            except ValueError:
-                errors["stock"] = (
-                    "Stock must be a valid whole number."
-                )
-
-        # ================= GST VALIDATION =================
-
-        gst_value = None
-
-        if not gst_rate:
-            errors["gst_rate"] = "GST rate is required."
-
-        else:
-            try:
-                gst_value = float(gst_rate)
-
-                if gst_value < 0:
-                    errors["gst_rate"] = (
-                        "GST rate cannot be negative."
-                    )
-
-                elif gst_value > 100:
-                    errors["gst_rate"] = (
-                        "GST rate cannot be greater than 100%."
-                    )
-
-            except ValueError:
-                errors["gst_rate"] = (
-                    "Please enter a valid GST rate."
-                )
-
-        # ================= SAVE =================
+        cleaned, raw_form, errors = validate_product_payload(request.POST)
 
         if errors:
-
             return render(
                 request,
                 "add_product.html",
-                {
-                    "errors": errors,
-                    "form_name": name,
-                    "form_category": category,
-                    "form_price": price,
-                    "form_stock": stock,
-                    "form_gst_rate": gst_rate,
-                    "form_description": description,
-                    "categories": Product.CATEGORY_CHOICES,
-                }
+                _product_form_error_context(raw_form, errors),
             )
 
-        Product.objects.create(
-            name=name,
-            category=category,
-            price=price_value,
-            stock=stock_value,
-            gst_rate=gst_value,
-            description=description,
-        )
-
-        messages.success(
-            request,
-            f"Product '{name}' added successfully."
-        )
-
+        Product.objects.create(**cleaned)
+        messages.success(request, f"Product '{cleaned['name']}' added successfully.")
         return redirect("add_product")
 
     return render(
         request,
         "add_product.html",
-        {
-            "categories": Product.CATEGORY_CHOICES,
-        }
+        {"categories": Product.CATEGORY_CHOICES},
     )
+
 
 @login_required
 def product_list(request):
-
+    """List, search, filter by category, and paginate products."""
     search_query = request.GET.get("search", "").strip()
+    category_filter = request.GET.get("category", "").strip()
 
     products = Product.objects.all()
-
-    # ================= SEARCH =================
 
     if search_query:
         products = products.filter(
@@ -1850,31 +1750,57 @@ def product_list(request):
             | models.Q(description__icontains=search_query)
         )
 
-    # ================= PAGINATION =================
+    valid_categories = [value for value, _ in Product.CATEGORY_CHOICES]
+    if category_filter in valid_categories:
+        products = products.filter(category=category_filter)
+    else:
+        category_filter = ""
 
     paginator = Paginator(products, 8)
-
     page_number = request.GET.get("page")
-
     page_obj = paginator.get_page(page_number)
 
     context = {
         "products": page_obj,
         "page_obj": page_obj,
         "search_query": search_query,
+        "category_filter": category_filter,
+        "categories": Product.CATEGORY_CHOICES,
         "total_products": Product.objects.count(),
         "showing_products": products.count(),
     }
+    return render(request, "product_list.html", context)
+
+
+@login_required
+def product_detail(request, product_id):
+    """Read and display full details for a single product."""
+    try:
+        product = Product.objects.get(id=product_id)
+    except Product.DoesNotExist:
+        messages.error(request, "Product not found.")
+        return redirect("product_list")
+
+    price = Decimal(str(product.price)).quantize(Decimal("0.01"))
+    gst_rate = Decimal(str(product.gst_rate)).quantize(Decimal("0.01"))
+    gst_amount = (price * gst_rate / Decimal("100")).quantize(Decimal("0.01"))
+    price_with_gst = (price + gst_amount).quantize(Decimal("0.01"))
 
     return render(
         request,
-        "product_list.html",
-        context
+        "product_detail.html",
+        {
+            "product": product,
+            "gst_amount": gst_amount,
+            "price_with_gst": price_with_gst,
+            "invoice_usage_count": product.invoice_items.count(),
+        },
     )
+
 
 @login_required
 def edit_product(request, product_id):
-
+    """Update an existing product's details."""
     try:
         product = Product.objects.get(id=product_id)
     except Product.DoesNotExist:
@@ -1882,167 +1808,21 @@ def edit_product(request, product_id):
         return redirect("product_list")
 
     if request.method == "POST":
-
-        name = request.POST.get("name", "").strip()
-        category = request.POST.get("category", "").strip()
-        price = request.POST.get("price", "").strip()
-        stock = request.POST.get("stock", "").strip()
-        gst_rate = request.POST.get("gst_rate", "").strip()
-        description = request.POST.get("description", "").strip()
-
-        errors = {}
-
-        valid_categories = [
-            value
-            for value, label in Product.CATEGORY_CHOICES
-        ]
-
-        # -----------------------------
-        # PRODUCT NAME VALIDATION
-        # -----------------------------
-
-        if not name:
-            errors["name"] = "Product name is required."
-
-        elif len(name) < 2:
-            errors["name"] = (
-                "Product name must contain at least 2 characters."
-            )
-
-        # -----------------------------
-        # CATEGORY VALIDATION
-        # -----------------------------
-
-        if not category:
-            errors["category"] = "Please select a category."
-
-        elif category not in valid_categories:
-            errors["category"] = "Please select a valid category."
-
-        # -----------------------------
-        # PRICE VALIDATION
-        # -----------------------------
-
-        price_value = None
-
-        if not price:
-            errors["price"] = "Price is required."
-
-        else:
-            try:
-                price_value = float(price)
-
-                if price_value <= 0:
-                    errors["price"] = (
-                        "Price must be greater than 0."
-                    )
-
-            except ValueError:
-                errors["price"] = (
-                    "Please enter a valid price."
-                )
-
-        # -----------------------------
-        # STOCK VALIDATION
-        # -----------------------------
-
-        stock_value = None
-
-        if not stock:
-            errors["stock"] = "Stock quantity is required."
-
-        else:
-            try:
-                stock_value = int(stock)
-
-                if stock_value < 0:
-                    errors["stock"] = (
-                        "Stock cannot be negative."
-                    )
-
-            except ValueError:
-                errors["stock"] = (
-                    "Stock must be a valid whole number."
-                )
-
-        # -----------------------------
-        # GST VALIDATION
-        # -----------------------------
-
-        gst_value = None
-
-        if not gst_rate:
-            errors["gst_rate"] = (
-                "GST rate is required."
-            )
-
-        else:
-            try:
-                gst_value = float(gst_rate)
-
-                if gst_value < 0:
-                    errors["gst_rate"] = (
-                        "GST rate cannot be negative."
-                    )
-
-                elif gst_value > 100:
-                    errors["gst_rate"] = (
-                        "GST rate cannot be greater than 100%."
-                    )
-
-            except ValueError:
-                errors["gst_rate"] = (
-                    "Please enter a valid GST rate."
-                )
-
-        # -----------------------------
-        # SHOW ERRORS
-        # -----------------------------
+        cleaned, raw_form, errors = validate_product_payload(request.POST)
 
         if errors:
-
             return render(
                 request,
                 "edit_product.html",
-                {
-                    "product": product,
-                    "errors": errors,
-
-                    "form_name": name,
-                    "form_category": category,
-                    "form_price": price,
-                    "form_stock": stock,
-                    "form_gst_rate": gst_rate,
-                    "form_description": description,
-
-                    "categories": Product.CATEGORY_CHOICES,
-                }
+                _product_form_error_context(raw_form, errors, extra={"product": product}),
             )
 
-        # -----------------------------
-        # UPDATE PRODUCT
-        # -----------------------------
-
-        product.name = name
-        product.category = category
-        product.price = price_value
-        product.stock = stock_value
-        product.gst_rate = gst_value
-        product.description = description
-
+        for field, value in cleaned.items():
+            setattr(product, field, value)
         product.save()
 
-        messages.success(
-            request,
-            f"Product '{name}' updated successfully."
-        )
-
+        messages.success(request, f"Product '{cleaned['name']}' updated successfully.")
         return redirect("product_list")
-
-    # -----------------------------
-    # GET REQUEST
-    # PRE-FILLED FORM
-    # -----------------------------
 
     return render(
         request,
@@ -2050,12 +1830,13 @@ def edit_product(request, product_id):
         {
             "product": product,
             "categories": Product.CATEGORY_CHOICES,
-        }
+        },
     )
+
 
 @login_required
 def delete_product(request, product_id):
-
+    """Delete a product, handling ProtectedError gracefully if linked to invoices."""
     if request.method != "POST":
         return redirect("product_list")
 
@@ -2066,15 +1847,167 @@ def delete_product(request, product_id):
         return redirect("product_list")
 
     product_name = product.name
+    try:
+        product.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            f"Cannot delete '{product_name}' because it is referenced in existing invoices.",
+        )
+        return redirect("product_list")
 
-    product.delete()
+    messages.success(request, f"Product '{product_name}' deleted successfully.")
+    return redirect("product_list")
 
-    messages.success(
-        request,
-        f"Product '{product_name}' deleted successfully."
+
+# ==========================================================
+# PRODUCT CRUD - REST API ENDPOINTS
+# ==========================================================
+
+@csrf_exempt
+def product_collection_api(request):
+    """
+    REST API for listing/searching products (GET) and creating a product (POST).
+    Endpoint: /api/products/
+    """
+    if request.method not in ("GET", "POST"):
+        return JsonResponse(
+            {"success": False, "message": "Method not allowed. Use GET or POST."},
+            status=405,
+        )
+
+    user, auth_status, auth_error = authenticate_api_user(request, require_distributor=False)
+    if not user:
+        return JsonResponse({"success": False, "message": auth_error}, status=auth_status)
+
+    if request.method == "GET":
+        search_query = request.GET.get("search", "").strip()
+        category_filter = request.GET.get("category", "").strip()
+
+        products = Product.objects.all()
+        if search_query:
+            products = products.filter(
+                models.Q(name__icontains=search_query)
+                | models.Q(category__icontains=search_query)
+                | models.Q(description__icontains=search_query)
+            )
+        valid_categories = [value for value, _ in Product.CATEGORY_CHOICES]
+        if category_filter:
+            if category_filter not in valid_categories:
+                return JsonResponse(
+                    {"success": False, "message": "Invalid category filter."},
+                    status=400,
+                )
+            products = products.filter(category=category_filter)
+
+        serialized = [serialize_product(p) for p in products]
+        return JsonResponse(
+            {
+                "success": True,
+                "count": len(serialized),
+                "data": serialized,
+            },
+            status=200,
+        )
+
+    # POST -> Create product
+    data, parse_error = parse_api_request_data(request)
+    if parse_error:
+        return JsonResponse({"success": False, "message": parse_error}, status=400)
+
+    cleaned, _, errors = validate_product_payload(data)
+    if errors:
+        return JsonResponse(
+            {"success": False, "message": "Validation failed.", "errors": errors},
+            status=400,
+        )
+
+    product = Product.objects.create(**cleaned)
+    return JsonResponse(
+        {
+            "success": True,
+            "message": "Product created successfully.",
+            "data": serialize_product(product),
+        },
+        status=201,
     )
 
-    return redirect("product_list")
+
+@csrf_exempt
+def product_detail_api(request, product_id):
+    """
+    REST API for reading (GET), updating (PUT/PATCH), and deleting (DELETE) a product.
+    Endpoint: /api/products/<product_id>/
+    """
+    if request.method not in ("GET", "PUT", "PATCH", "DELETE"):
+        return JsonResponse(
+            {"success": False, "message": "Method not allowed. Use GET, PUT, PATCH, or DELETE."},
+            status=405,
+        )
+
+    user, auth_status, auth_error = authenticate_api_user(request, require_distributor=False)
+    if not user:
+        return JsonResponse({"success": False, "message": auth_error}, status=auth_status)
+
+    try:
+        product = Product.objects.get(id=product_id)
+    except Product.DoesNotExist:
+        return JsonResponse({"success": False, "message": "Product not found."}, status=404)
+
+    if request.method == "GET":
+        return JsonResponse(
+            {"success": True, "data": serialize_product(product)},
+            status=200,
+        )
+
+    if request.method in ("PUT", "PATCH"):
+        data, parse_error = parse_api_request_data(request)
+        if parse_error:
+            return JsonResponse({"success": False, "message": parse_error}, status=400)
+
+        is_partial = request.method == "PATCH"
+        cleaned, _, errors = validate_product_payload(
+            data, partial=is_partial, instance=product
+        )
+        if errors:
+            return JsonResponse(
+                {"success": False, "message": "Validation failed.", "errors": errors},
+                status=400,
+            )
+
+        for field, value in cleaned.items():
+            setattr(product, field, value)
+        product.save()
+
+        return JsonResponse(
+            {
+                "success": True,
+                "message": "Product updated successfully.",
+                "data": serialize_product(product),
+            },
+            status=200,
+        )
+
+    # DELETE
+    product_name = product.name
+    try:
+        product.delete()
+    except ProtectedError:
+        return JsonResponse(
+            {
+                "success": False,
+                "message": f"Cannot delete '{product_name}' because it is referenced in existing invoices.",
+            },
+            status=409,
+        )
+
+    return JsonResponse(
+        {
+            "success": True,
+            "message": f"Product '{product_name}' deleted successfully.",
+        },
+        status=200,
+    )
 
 
 @login_required

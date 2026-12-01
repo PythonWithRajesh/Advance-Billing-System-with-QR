@@ -1,13 +1,14 @@
 import base64
 import json
 from datetime import timedelta
+from decimal import Decimal
 from django.test import TestCase, Client
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.core import mail
 from django.urls import reverse
 
-from billing.models import PasswordResetOTP, Customer, DistributorProfile
+from billing.models import PasswordResetOTP, Customer, DistributorProfile, Product, Invoice, InvoiceItem
 from billing.email_service import (
     send_password_recovery_otp_email,
     send_password_reset_success_email,
@@ -1017,3 +1018,344 @@ class CustomerRegistrationFrontendTestCase(TestCase):
         self.assertRedirects(response, self.add_url)
         self.assertIn("Customer &#x27;Neha Patel&#x27; added successfully.", response.content.decode("utf-8"))
         self.assertTrue(Customer.objects.filter(email="neha.patel@example.com", phone="9825012345").exists())
+
+
+class ProductCRUDWebTestCase(TestCase):
+    """
+    Tests for Web Product CRUD Operations: Create, Read (List/Detail/Search/Filter), Update, Delete.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="product_mgr@enterprise.com",
+            email="product_mgr@enterprise.com",
+            password="ProductPassword123",
+        )
+        self.client.force_login(self.user)
+        self.valid_product_data = {
+            "name": "Wireless Barcode Scanner",
+            "category": "Electronics",
+            "price": "2499.50",
+            "stock": "25",
+            "gst_rate": "18.00",
+            "description": "2D QR and barcode wireless scanner with USB receiver.",
+        }
+
+    def test_create_product_validation_and_success(self):
+        # Empty / invalid input check
+        res_bad = self.client.post(reverse("add_product"), {
+            "name": "A",
+            "category": "InvalidCat",
+            "price": "-10",
+            "stock": "-2",
+            "gst_rate": "150",
+        })
+        self.assertEqual(res_bad.status_code, 200)
+        html = res_bad.content.decode("utf-8")
+        self.assertIn("Product name must contain at least 2 characters.", html)
+        self.assertIn("Please select a valid category.", html)
+        self.assertIn("Price must be greater than 0.", html)
+        self.assertIn("Stock cannot be negative.", html)
+        self.assertIn("GST rate cannot be greater than 100%.", html)
+
+        # Valid create
+        res_ok = self.client.post(reverse("add_product"), self.valid_product_data, follow=True)
+        self.assertRedirects(res_ok, reverse("add_product"))
+        self.assertIn("added successfully", res_ok.content.decode("utf-8"))
+
+        product = Product.objects.get(name="Wireless Barcode Scanner")
+        self.assertEqual(product.price, Decimal("2499.50"))
+        self.assertEqual(product.stock, 25)
+        self.assertEqual(product.gst_rate, Decimal("18.00"))
+
+    def test_read_product_list_search_category_and_detail(self):
+        p1 = Product.objects.create(
+            name="Thermal Receipt Printer",
+            category="Electronics",
+            price=Decimal("4500.00"),
+            stock=12,
+            gst_rate=Decimal("18.00"),
+            description="80mm POS thermal printer",
+        )
+        Product.objects.create(
+            name="A4 Billing Paper",
+            category="Stationery",
+            price=Decimal("320.00"),
+            stock=50,
+            gst_rate=Decimal("12.00"),
+            description="500 sheets ream",
+        )
+
+        # List all
+        res_list = self.client.get(reverse("product_list"))
+        self.assertEqual(res_list.status_code, 200)
+        html = res_list.content.decode("utf-8")
+        self.assertIn("Thermal Receipt Printer", html)
+        self.assertIn("A4 Billing Paper", html)
+
+        # Filter by category
+        res_cat = self.client.get(f"{reverse('product_list')}?category=Stationery")
+        self.assertEqual(res_cat.status_code, 200)
+        html_cat = res_cat.content.decode("utf-8")
+        self.assertIn("A4 Billing Paper", html_cat)
+        self.assertNotIn("Thermal Receipt Printer", html_cat)
+
+        # Search query
+        res_search = self.client.get(f"{reverse('product_list')}?search=Thermal")
+        self.assertEqual(res_search.status_code, 200)
+        self.assertIn("Thermal Receipt Printer", res_search.content.decode("utf-8"))
+        self.assertNotIn("A4 Billing Paper", res_search.content.decode("utf-8"))
+
+        # Detail view
+        res_detail = self.client.get(reverse("product_detail", args=[p1.id]))
+        self.assertEqual(res_detail.status_code, 200)
+        html_detail = res_detail.content.decode("utf-8")
+        self.assertIn("Thermal Receipt Printer", html_detail)
+        self.assertIn("Rs. 5310.00", html_detail)  # 4500 + 18% GST (810)
+
+        # Missing product detail redirects cleanly
+        res_missing = self.client.get(reverse("product_detail", args=[99999]), follow=True)
+        self.assertRedirects(res_missing, reverse("product_list"))
+        self.assertIn("Product not found.", res_missing.content.decode("utf-8"))
+
+    def test_update_product_success_and_validation(self):
+        product = Product.objects.create(
+            name="Old Keyboard",
+            category="Electronics",
+            price=Decimal("800.00"),
+            stock=5,
+            gst_rate=Decimal("18.00"),
+        )
+
+        # Invalid update
+        res_bad = self.client.post(reverse("edit_product", args=[product.id]), {
+            "name": "Old Keyboard",
+            "category": "Electronics",
+            "price": "abc",
+            "stock": "5",
+            "gst_rate": "18",
+        })
+        self.assertEqual(res_bad.status_code, 200)
+        self.assertIn("Please enter a valid price.", res_bad.content.decode("utf-8"))
+
+        # Valid update
+        res_ok = self.client.post(
+            reverse("edit_product", args=[product.id]),
+            {
+                "name": "Mechanical Keyboard",
+                "category": "Electronics",
+                "price": "1999.00",
+                "stock": "15",
+                "gst_rate": "18.00",
+                "description": "Updated RGB mechanical keyboard",
+            },
+            follow=True,
+        )
+        self.assertRedirects(res_ok, reverse("product_list"))
+        self.assertIn("updated successfully", res_ok.content.decode("utf-8"))
+
+        product.refresh_from_db()
+        self.assertEqual(product.name, "Mechanical Keyboard")
+        self.assertEqual(product.price, Decimal("1999.00"))
+        self.assertEqual(product.stock, 15)
+
+    def test_delete_product_and_protected_invoice_guard(self):
+        deletable = Product.objects.create(
+            name="Disposable Cup",
+            category="Food",
+            price=Decimal("50.00"),
+            stock=100,
+            gst_rate=Decimal("5.00"),
+        )
+
+        # GET should not delete
+        res_get = self.client.get(reverse("delete_product", args=[deletable.id]))
+        self.assertRedirects(res_get, reverse("product_list"))
+        self.assertTrue(Product.objects.filter(id=deletable.id).exists())
+
+        # POST deletes cleanly
+        res_del = self.client.post(reverse("delete_product", args=[deletable.id]), follow=True)
+        self.assertRedirects(res_del, reverse("product_list"))
+        self.assertIn("deleted successfully", res_del.content.decode("utf-8"))
+        self.assertFalse(Product.objects.filter(id=deletable.id).exists())
+
+        # Product referenced in an InvoiceItem triggers ProtectedError guard
+        invoiced_product = Product.objects.create(
+            name="Invoiced Laptop",
+            category="Electronics",
+            price=Decimal("50000.00"),
+            stock=3,
+            gst_rate=Decimal("18.00"),
+        )
+        customer = Customer.objects.create(
+            name="Protect Tester",
+            email="protect@example.com",
+            phone="9999988888",
+            address="10 Main Street",
+            city="Pune",
+            state="Maharashtra",
+            pincode="411001",
+        )
+        invoice = Invoice.objects.create(invoice_number="INV-TEST-001", customer=customer)
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            product=invoiced_product,
+            quantity=1,
+            unit_price=Decimal("50000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("9000.00"),
+            total_price=Decimal("59000.00"),
+        )
+
+        res_protected = self.client.post(reverse("delete_product", args=[invoiced_product.id]), follow=True)
+        self.assertRedirects(res_protected, reverse("product_list"))
+        self.assertIn("referenced in existing invoices", res_protected.content.decode("utf-8"))
+        self.assertTrue(Product.objects.filter(id=invoiced_product.id).exists())
+
+
+class ProductCRUDAPITestCase(TestCase):
+    """
+    Tests for Product CRUD REST API (/api/products/ and /api/products/<id>/).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.collection_url = reverse("product_collection_api")
+        self.password = "ProductApiPass123"
+        self.user = User.objects.create_user(
+            username="api_prod_user",
+            email="api_prod@enterprise.com",
+            password=self.password,
+        )
+        self.valid_payload = {
+            "name": "POS Cash Drawer",
+            "category": "Electronics",
+            "price": "3200.00",
+            "stock": 8,
+            "gst_rate": "18.00",
+            "description": "Heavy duty 5-bill cash drawer",
+        }
+
+    def _basic_auth(self, username, password):
+        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("utf-8")
+        return f"Basic {token}"
+
+    def test_unauthenticated_blocked(self):
+        res = self.client.get(self.collection_url)
+        self.assertEqual(res.status_code, 401)
+
+    def test_full_api_crud_lifecycle(self):
+        auth_header = self._basic_auth("api_prod_user", self.password)
+
+        # 1. CREATE (POST /api/products/)
+        res_create = self.client.post(
+            self.collection_url,
+            data=json.dumps(self.valid_payload),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=auth_header,
+        )
+        self.assertEqual(res_create.status_code, 201)
+        created = res_create.json()["data"]
+        product_id = created["id"]
+        self.assertEqual(created["name"], "POS Cash Drawer")
+        self.assertEqual(created["price_with_gst"], "3776.00")
+
+        # 2. READ LIST (GET /api/products/?category=Electronics&search=Drawer)
+        res_list = self.client.get(
+            f"{self.collection_url}?category=Electronics&search=Drawer",
+            HTTP_AUTHORIZATION=auth_header,
+        )
+        self.assertEqual(res_list.status_code, 200)
+        self.assertEqual(res_list.json()["count"], 1)
+
+        # 3. READ DETAIL (GET /api/products/<id>/)
+        detail_url = reverse("product_detail_api", args=[product_id])
+        res_detail = self.client.get(detail_url, HTTP_AUTHORIZATION=auth_header)
+        self.assertEqual(res_detail.status_code, 200)
+        self.assertEqual(res_detail.json()["data"]["stock"], 8)
+
+        # 4. PARTIAL UPDATE (PATCH /api/products/<id>/)
+        res_patch = self.client.patch(
+            detail_url,
+            data=json.dumps({"stock": 20, "price": "3500.00"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=auth_header,
+        )
+        self.assertEqual(res_patch.status_code, 200)
+        self.assertEqual(res_patch.json()["data"]["stock"], 20)
+        self.assertEqual(res_patch.json()["data"]["price"], "3500.00")
+        self.assertEqual(res_patch.json()["data"]["name"], "POS Cash Drawer")
+
+        # 5. FULL UPDATE (PUT /api/products/<id>/)
+        put_payload = {
+            "name": "POS Steel Cash Drawer",
+            "category": "Electronics",
+            "price": "4000.00",
+            "stock": 14,
+            "gst_rate": "18.00",
+            "description": "Updated steel chassis",
+        }
+        res_put = self.client.put(
+            detail_url,
+            data=json.dumps(put_payload),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=auth_header,
+        )
+        self.assertEqual(res_put.status_code, 200)
+        self.assertEqual(res_put.json()["data"]["name"], "POS Steel Cash Drawer")
+
+        # 6. DELETE (DELETE /api/products/<id>/)
+        res_del = self.client.delete(detail_url, HTTP_AUTHORIZATION=auth_header)
+        self.assertEqual(res_del.status_code, 200)
+        self.assertFalse(Product.objects.filter(id=product_id).exists())
+
+        # 7. READ MISSING -> 404
+        res_404 = self.client.get(detail_url, HTTP_AUTHORIZATION=auth_header)
+        self.assertEqual(res_404.status_code, 404)
+
+    def test_api_validation_and_protected_delete_conflict(self):
+        self.client.force_login(self.user)
+
+        # Validation error on create
+        res_bad = self.client.post(
+            self.collection_url,
+            data=json.dumps({"name": "", "category": "Wrong", "price": "0", "stock": "1.5", "gst_rate": "200"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res_bad.status_code, 400)
+        errors = res_bad.json()["errors"]
+        for key in ["name", "category", "price", "stock", "gst_rate"]:
+            self.assertIn(key, errors)
+
+        # Protected delete -> 409 Conflict
+        product = Product.objects.create(
+            name="API Invoiced Item",
+            category="Other",
+            price=Decimal("100.00"),
+            stock=10,
+            gst_rate=Decimal("5.00"),
+        )
+        customer = Customer.objects.create(
+            name="API Cust",
+            email="apicust@example.com",
+            phone="9876543211",
+            address="123 Park Street",
+            city="Mumbai",
+            state="Maharashtra",
+            pincode="400001",
+        )
+        invoice = Invoice.objects.create(invoice_number="INV-API-001", customer=customer)
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            product=product,
+            quantity=1,
+            unit_price=Decimal("100.00"),
+            gst_rate=Decimal("5.00"),
+            gst_amount=Decimal("5.00"),
+            total_price=Decimal("105.00"),
+        )
+
+        res_conflict = self.client.delete(reverse("product_detail_api", args=[product.id]))
+        self.assertEqual(res_conflict.status_code, 409)
+        self.assertIn("referenced in existing invoices", res_conflict.json()["message"])

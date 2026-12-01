@@ -205,6 +205,12 @@ urlpatterns = [
     ),
 
     path(
+        "products/<int:product_id>/",
+        views.product_detail,
+        name="product_detail",
+    ),
+
+    path(
         "products/edit/<int:product_id>/",
         views.edit_product,
         name="edit_product"
@@ -214,6 +220,18 @@ urlpatterns = [
         "products/delete/<int:product_id>/",
         views.delete_product,
         name="delete_product"
+    ),
+
+    # Product CRUD REST APIs
+    path(
+        "api/products/",
+        views.product_collection_api,
+        name="product_collection_api",
+    ),
+    path(
+        "api/products/<int:product_id>/",
+        views.product_detail_api,
+        name="product_detail_api",
     ),
 
     path(

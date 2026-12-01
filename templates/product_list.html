@@ -576,6 +576,20 @@
         }
 
 
+        .view-btn {
+            background: #ecfdf5;
+            color: #047857;
+            text-decoration: none;
+            border: 1px solid #bbf7d0;
+        }
+
+
+        .view-btn:hover {
+            background: #d1fae5;
+            border-color: #86efac;
+        }
+
+
         .delete-btn {
             background: #fff0f0;
 
@@ -964,6 +978,14 @@
         }
 
 
+        .message.error-msg {
+            border-color: #fecaca;
+            border-left-color: #dc2626;
+            color: #991b1b;
+            background: #fef2f2;
+        }
+
+
         @keyframes messageShow {
 
             from {
@@ -1173,10 +1195,10 @@
 
     {% for message in messages %}
 
-        <div class="message">
+        <div class="message {% if 'error' in message.tags %}error-msg{% endif %}">
 
             <span class="message-icon">
-                ✓
+                {% if 'error' in message.tags %}!{% else %}✓{% endif %}
             </span>
 
             <span>
@@ -1314,16 +1336,23 @@
                     autocomplete="off"
                 >
 
+                <select name="category" class="search-input" style="max-width: 190px; flex: 0 0 auto;">
+                    <option value="">All Categories</option>
+                    {% for value, label in categories %}
+                        <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+
 
                 <button
                     type="submit"
                     class="search-btn"
                 >
-                    Search
+                    Filter
                 </button>
 
 
-                {% if search_query %}
+                {% if search_query or category_filter %}
 
                     <a
                         href="{% url 'product_list' %}"
@@ -1514,6 +1543,15 @@
 
                                     <div class="actions">
 
+                                        <!-- VIEW -->
+
+                                        <a
+                                            href="{% url 'product_detail' product.id %}"
+                                            class="view-btn"
+                                        >
+                                            View
+                                        </a>
+
 
                                         <!-- EDIT -->
 
@@ -1667,7 +1705,7 @@
                     {% if page_obj.has_previous %}
 
                         <a
-                            href="?search={{ search_query|urlencode }}&page={{ page_obj.previous_page_number }}"
+                            href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ page_obj.previous_page_number }}"
                             class="page-link"
                         >
                             ‹ Prev
@@ -1697,7 +1735,7 @@
                         {% elif num == 1 or num == page_obj.paginator.num_pages %}
 
                             <a
-                                href="?search={{ search_query|urlencode }}&page={{ num }}"
+                                href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ num }}"
                                 class="page-link"
                             >
                                 {{ num }}
@@ -1707,7 +1745,7 @@
                         {% elif num >= page_obj.number|add:"-1" and num <= page_obj.number|add:"1" %}
 
                             <a
-                                href="?search={{ search_query|urlencode }}&page={{ num }}"
+                                href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ num }}"
                                 class="page-link"
                             >
                                 {{ num }}
@@ -1738,7 +1776,7 @@
                     {% if page_obj.has_next %}
 
                         <a
-                            href="?search={{ search_query|urlencode }}&page={{ page_obj.next_page_number }}"
+                            href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ page_obj.next_page_number }}"
                             class="page-link"
                         >
                             Next ›

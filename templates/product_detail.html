@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} | Product Details</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #f3f7f5;
+            color: #1f2e28;
+        }
+
+        .navbar {
+            height: 68px;
+            background: #022c22;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5%;
+            box-shadow: 0 4px 12px rgba(2, 44, 34, 0.16);
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: #34d399;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-link {
+            color: #d1fae5;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .nav-link:hover {
+            color: #ffffff;
+        }
+
+        .logout-link {
+            background: #dc2626;
+            color: #ffffff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .container {
+            max-width: 920px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #047857;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid #dbe5e1;
+            box-shadow: 0 14px 40px rgba(2, 44, 34, 0.08);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #022c22, #047857);
+            color: #ffffff;
+            padding: 28px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #a7f3d0;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .card-header h1 {
+            font-size: 26px;
+            font-weight: 800;
+        }
+
+        .stock-badge {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .stock-badge.available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .stock-badge.low {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .stock-badge.out {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .card-body {
+            padding: 32px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .metric {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .metric-value.highlight {
+            color: #047857;
+        }
+
+        .section-box {
+            margin-bottom: 24px;
+        }
+
+        .section-box h3 {
+            font-size: 13px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .description-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #334155;
+        }
+
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding-top: 18px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .actions {
+            margin-top: 26px;
+            padding-top: 22px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-edit {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-edit:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        @media (max-width: 720px) {
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
+        Advance <span>Billing</span>
+    </a>
+    <div class="nav-links">
+        <a href="{% url 'product_list' %}" class="nav-link">Products</a>
+        <a href="{% url 'invoice_list' %}" class="nav-link">Invoices</a>
+        <a href="{% url 'user_logout' %}" class="logout-link">Logout</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="top-bar">
+        <a href="{% url 'product_list' %}" class="back-link">&larr; Back to Product List</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <span class="category-badge">{{ product.get_category_display }}</span>
+                <h1>{{ product.name }}</h1>
+            </div>
+            <div>
+                {% if product.stock == 0 %}
+                    <span class="stock-badge out">Out of Stock</span>
+                {% elif product.stock <= 10 %}
+                    <span class="stock-badge low">{{ product.stock }} Units (Low Stock)</span>
+                {% else %}
+                    <span class="stock-badge available">{{ product.stock }} Units Available</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="metrics-grid">
+                <div class="metric">
+                    <div class="metric-label">Base Price</div>
+                    <div class="metric-value">Rs. {{ product.price|floatformat:2 }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">GST Rate</div>
+                    <div class="metric-value">{{ product.gst_rate|floatformat:2 }}%</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">GST Amount</div>
+                    <div class="metric-value">Rs. {{ gst_amount|floatformat:2 }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Total (Incl. GST)</div>
+                    <div class="metric-value highlight">Rs. {{ price_with_gst|floatformat:2 }}</div>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <h3>Product Description</h3>
+                <div class="description-box">
+                    {% if product.description %}
+                        {{ product.description }}
+                    {% else %}
+                        No description provided for this product.
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="meta-row">
+                <div><strong>Product ID:</strong> #{{ product.id }}</div>
+                <div><strong>Invoiced Times:</strong> {{ invoice_usage_count }}</div>
+                <div><strong>Added:</strong> {{ product.created_at|date:"d M Y, h:i A" }}</div>
+                <div><strong>Last Updated:</strong> {{ product.updated_at|date:"d M Y, h:i A" }}</div>
+            </div>
+
+            <div class="actions">
+                <a href="{% url 'product_list' %}" class="btn btn-secondary">All Products</a>
+                <div class="action-group">
+                    <a href="{% url 'edit_product' product.id %}" class="btn btn-edit">Edit Product</a>
+                    <form method="POST" action="{% url 'delete_product' product.id %}" onsubmit="return confirm('Delete product {{ product.name|escapejs }}?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-delete">Delete Product</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

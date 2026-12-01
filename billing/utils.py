@@ -234,9 +234,9 @@ def parse_api_request_data(request):
     return request.POST.dict(), None
 
 
-def authenticate_distributor_api(request):
+def authenticate_api_user(request, require_distributor=False):
     """
-    Authenticate an API request as an active non-superuser Distributor
+    Authenticate an API request as an active user (or specifically a non-superuser Distributor)
     via active Django session or HTTP Basic Auth header.
     Returns (user: User | None, status_code: int | None, error_message: str | None).
     """
@@ -253,24 +253,32 @@ def authenticate_distributor_api(request):
                 username, password = decoded.split(":", 1)
                 user = authenticate(request, username=username.strip(), password=password)
                 if user is None:
-                    return None, 401, "Invalid distributor credentials."
+                    return None, 401, "Invalid distributor credentials." if require_distributor else "Invalid credentials."
             except Exception:
                 return None, 401, "Invalid Basic authentication header."
 
     if user is None:
-        return (
-            None,
-            401,
-            "Authentication required. Please log in as a Distributor or provide Basic credentials.",
+        msg = (
+            "Authentication required. Please log in as a Distributor or provide Basic credentials."
+            if require_distributor
+            else "Authentication required. Please log in or provide Basic credentials."
         )
+        return None, 401, msg
 
     if not user.is_active:
-        return None, 403, "Distributor account is inactive."
+        return None, 403, "Distributor account is inactive." if require_distributor else "User account is inactive."
 
-    if user.is_superuser:
+    if require_distributor and user.is_superuser:
         return None, 403, "Access denied. Only Distributor accounts can use this endpoint."
 
     return user, None, None
+
+
+def authenticate_distributor_api(request):
+    """
+    Authenticate an API request strictly as an active non-superuser Distributor.
+    """
+    return authenticate_api_user(request, require_distributor=True)
 
 
 def validate_customer_payload(data, check_duplicates=False, exclude_customer_id=None):
@@ -376,6 +384,141 @@ def serialize_customer(customer):
         "pincode": customer.pincode,
         "created_at": customer.created_at.isoformat() if customer.created_at else None,
         "updated_at": customer.updated_at.isoformat() if customer.updated_at else None,
+    }
+
+
+# ==========================================================
+# PRODUCT CRUD VALIDATION & SERIALIZATION HELPERS
+# ==========================================================
+
+from decimal import Decimal, InvalidOperation
+
+
+def validate_product_payload(data, partial=False, instance=None):
+    """
+    Validate and normalize product fields for Create and Update operations.
+    When partial=True and instance is provided, omitted fields retain instance values.
+    Returns (cleaned: dict, raw_form: dict, errors: dict).
+    """
+    from .models import Product
+
+    def _raw(field, default=""):
+        if field in data:
+            val = data.get(field)
+            return "" if val is None else str(val).strip()
+        if partial and instance is not None:
+            attr = getattr(instance, field, default)
+            return "" if attr is None else str(attr)
+        return default
+
+    name = _raw("name")
+    category = _raw("category")
+    price_str = _raw("price")
+    stock_str = _raw("stock")
+    gst_str = _raw("gst_rate")
+    description = _raw("description")
+
+    errors = {}
+    valid_categories = [value for value, _ in Product.CATEGORY_CHOICES]
+
+    if not name:
+        errors["name"] = "Product name is required."
+    elif len(name) < 2:
+        errors["name"] = "Product name must contain at least 2 characters."
+    elif len(name) > 150:
+        errors["name"] = "Product name cannot exceed 150 characters."
+
+    if not category:
+        errors["category"] = "Please select a category."
+    elif category not in valid_categories:
+        errors["category"] = "Please select a valid category."
+
+    price_value = None
+    if not price_str:
+        errors["price"] = "Price is required."
+    else:
+        try:
+            price_value = Decimal(price_str)
+            if not price_value.is_finite() or price_value <= 0:
+                errors["price"] = "Price must be greater than 0."
+            elif price_value > Decimal("99999999.99"):
+                errors["price"] = "Price exceeds maximum allowed value."
+            else:
+                price_value = price_value.quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError):
+            errors["price"] = "Please enter a valid price."
+
+    stock_value = None
+    if stock_str == "":
+        errors["stock"] = "Stock quantity is required."
+    else:
+        try:
+            # Reject booleans or non-integer decimal strings cleanly
+            if stock_str.lower() in {"true", "false"}:
+                raise ValueError("Boolean is not a stock integer")
+            stock_value = int(stock_str)
+            if stock_value < 0:
+                errors["stock"] = "Stock cannot be negative."
+        except ValueError:
+            errors["stock"] = "Stock must be a valid whole number."
+
+    gst_value = None
+    if gst_str == "":
+        errors["gst_rate"] = "GST rate is required."
+    else:
+        try:
+            gst_value = Decimal(gst_str)
+            if not gst_value.is_finite():
+                errors["gst_rate"] = "Please enter a valid GST rate."
+            elif gst_value < 0:
+                errors["gst_rate"] = "GST rate cannot be negative."
+            elif gst_value > Decimal("100"):
+                errors["gst_rate"] = "GST rate cannot be greater than 100%."
+            else:
+                gst_value = gst_value.quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError):
+            errors["gst_rate"] = "Please enter a valid GST rate."
+
+    cleaned = {
+        "name": name,
+        "category": category,
+        "price": price_value,
+        "stock": stock_value,
+        "gst_rate": gst_value,
+        "description": description,
+    }
+    raw_form = {
+        "name": name,
+        "category": category,
+        "price": price_str,
+        "stock": stock_str,
+        "gst_rate": gst_str,
+        "description": description,
+    }
+    return cleaned, raw_form, errors
+
+
+def serialize_product(product):
+    """Serialize a Product model instance into a JSON-safe dictionary."""
+    price = Decimal(str(product.price)).quantize(Decimal("0.01"))
+    gst_rate = Decimal(str(product.gst_rate)).quantize(Decimal("0.01"))
+    gst_amount = (price * gst_rate / Decimal("100")).quantize(Decimal("0.01"))
+    price_with_gst = (price + gst_amount).quantize(Decimal("0.01"))
+
+    return {
+        "id": product.id,
+        "name": product.name,
+        "category": product.category,
+        "category_display": product.get_category_display(),
+        "price": str(price),
+        "stock": product.stock,
+        "in_stock": product.stock > 0,
+        "gst_rate": str(gst_rate),
+        "gst_amount": str(gst_amount),
+        "price_with_gst": str(price_with_gst),
+        "description": product.description,
+        "created_at": product.created_at.isoformat() if product.created_at else None,
+        "updated_at": product.updated_at.isoformat() if product.updated_at else None,
     }
 
 
