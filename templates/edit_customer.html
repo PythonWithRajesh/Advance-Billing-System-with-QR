@@ -269,7 +269,7 @@
     <div class="nav-links">
 
         <a
-            href="{% url 'distributor_dashboard' %}"
+            href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}"
             class="dashboard-link"
         >
             Dashboard

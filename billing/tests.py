@@ -1400,3 +1400,184 @@ class ProductCRUDAPITestCase(TestCase):
         res_conflict = self.client.delete(reverse("product_detail_api", args=[product.id]))
         self.assertEqual(res_conflict.status_code, 409)
         self.assertIn("referenced in existing invoices", res_conflict.json()["message"])
+
+    def test_api_edge_case_validations_and_methods(self):
+        self.client.force_login(self.user)
+
+        # Unsupported method on collection (DELETE -> 405)
+        res_405 = self.client.delete(self.collection_url)
+        self.assertEqual(res_405.status_code, 405)
+
+        # Invalid category filter on GET -> 400
+        res_cat = self.client.get(f"{self.collection_url}?category=NonExistent")
+        self.assertEqual(res_cat.status_code, 400)
+
+        # Decimal-string stock ("10.0"), boolean stock, and oversized name (>150 chars)
+        res_edge = self.client.post(
+            self.collection_url,
+            data=json.dumps({
+                "name": "X" * 151,
+                "category": "Electronics",
+                "price": "100.00",
+                "stock": "10.0",
+                "gst_rate": "18",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(res_edge.status_code, 400)
+        errors = res_edge.json()["errors"]
+        self.assertIn("name", errors)
+        self.assertIn("stock", errors)
+
+        # Boolean stock string rejected
+        res_bool = self.client.post(
+            self.collection_url,
+            data=json.dumps({
+                "name": "Valid Name",
+                "category": "Electronics",
+                "price": "100.00",
+                "stock": True,
+                "gst_rate": "18",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(res_bool.status_code, 400)
+        self.assertIn("stock", res_bool.json()["errors"])
+
+
+class CustomerCRUDWebTestCase(TestCase):
+    """
+    Tests for Customer Module web CRUD operations, validation, and ProtectedError safeguards.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="cust_mgr@enterprise.com",
+            email="cust_mgr@enterprise.com",
+            password="CustPassword123",
+        )
+        self.client.force_login(self.user)
+        self.customer = Customer.objects.create(
+            name="Kiran Shah",
+            email="kiran.shah@example.com",
+            phone="9876543210",
+            address="15 CG Road, Navrangpura",
+            city="Ahmedabad",
+            state="Gujarat",
+            pincode="380009",
+        )
+
+    def test_customer_list_and_search(self):
+        Customer.objects.create(
+            name="Meera Joshi",
+            email="meera@example.com",
+            phone="9123456789",
+            address="22 Station Road",
+            city="Surat",
+            state="Gujarat",
+            pincode="395003",
+        )
+        res_all = self.client.get(reverse("customer_list"))
+        self.assertEqual(res_all.status_code, 200)
+        html = res_all.content.decode("utf-8")
+        self.assertIn("Kiran Shah", html)
+        self.assertIn("Meera Joshi", html)
+
+        res_search = self.client.get(f"{reverse('customer_list')}?search=Surat")
+        self.assertEqual(res_search.status_code, 200)
+        self.assertIn("Meera Joshi", res_search.content.decode("utf-8"))
+        self.assertNotIn("Kiran Shah", res_search.content.decode("utf-8"))
+
+    def test_add_customer_duplicate_and_max_length_validation(self):
+        res_dup = self.client.post(reverse("add_customer"), {
+            "name": "K" * 101,
+            "email": "kiran.shah@example.com",
+            "phone": "9876543210",
+            "address": "15 CG Road, Navrangpura",
+            "city": "Ahmedabad",
+            "state": "Gujarat",
+            "pincode": "380009",
+        })
+        self.assertEqual(res_dup.status_code, 200)
+        html = res_dup.content.decode("utf-8")
+        self.assertIn("Name cannot exceed 100 characters.", html)
+        self.assertIn("A customer with this email already exists.", html)
+        self.assertIn("A customer with this phone number already exists.", html)
+
+    def test_edit_customer_validation_and_success(self):
+        other = Customer.objects.create(
+            name="Other Buyer",
+            email="other@example.com",
+            phone="9000011111",
+            address="99 MG Road",
+            city="Rajkot",
+            state="Gujarat",
+            pincode="360001",
+        )
+        edit_url = reverse("edit_customer", args=[self.customer.id])
+
+        # GET renders prefilled form
+        res_get = self.client.get(edit_url)
+        self.assertEqual(res_get.status_code, 200)
+        self.assertIn("Kiran Shah", res_get.content.decode("utf-8"))
+
+        # Duplicate email/phone belonging to another customer rejected
+        res_dup = self.client.post(edit_url, {
+            "name": "Kiran Shah",
+            "email": other.email,
+            "phone": other.phone,
+            "address": "15 CG Road, Navrangpura",
+            "city": "Ahmedabad",
+            "state": "Gujarat",
+            "pincode": "380009",
+        })
+        self.assertEqual(res_dup.status_code, 200)
+        self.assertIn("A customer with this email already exists.", res_dup.content.decode("utf-8"))
+        self.assertIn("A customer with this phone number already exists.", res_dup.content.decode("utf-8"))
+
+        # Keeping own email/phone while updating other fields succeeds
+        res_ok = self.client.post(edit_url, {
+            "name": "Kiran R Shah",
+            "email": "kiran.shah@example.com",
+            "phone": "9876543210",
+            "address": "25 CG Road, Navrangpura",
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+            "pincode": "382010",
+        }, follow=True)
+        self.assertRedirects(res_ok, reverse("customer_list"))
+        self.assertIn("updated successfully", res_ok.content.decode("utf-8"))
+
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.name, "Kiran R Shah")
+        self.assertEqual(self.customer.city, "Gandhinagar")
+        self.assertEqual(self.customer.pincode, "382010")
+
+    def test_delete_customer_and_protected_invoice_guard(self):
+        deletable = Customer.objects.create(
+            name="Temp Buyer",
+            email="temp@example.com",
+            phone="9777766666",
+            address="10 Lake View",
+            city="Baroda",
+            state="Gujarat",
+            pincode="390002",
+        )
+        # GET doesn't delete
+        res_get = self.client.get(reverse("delete_customer", args=[deletable.id]))
+        self.assertRedirects(res_get, reverse("customer_list"))
+        self.assertTrue(Customer.objects.filter(id=deletable.id).exists())
+
+        # POST deletes cleanly
+        res_del = self.client.post(reverse("delete_customer", args=[deletable.id]), follow=True)
+        self.assertRedirects(res_del, reverse("customer_list"))
+        self.assertIn("deleted successfully", res_del.content.decode("utf-8"))
+        self.assertFalse(Customer.objects.filter(id=deletable.id).exists())
+
+        # Customer with invoice triggers ProtectedError guard
+        Invoice.objects.create(invoice_number="INV-CUST-PROT-1", customer=self.customer)
+        res_prot = self.client.post(reverse("delete_customer", args=[self.customer.id]), follow=True)
+        self.assertRedirects(res_prot, reverse("customer_list"))
+        self.assertIn("referenced in existing invoices", res_prot.content.decode("utf-8"))
+        self.assertTrue(Customer.objects.filter(id=self.customer.id).exists())

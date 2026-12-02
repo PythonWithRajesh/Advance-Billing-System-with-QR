@@ -1255,153 +1255,41 @@ def distributor_profile(request):
     )
 
 
+def _customer_form_error_context(cleaned, errors, extra=None):
+    """Build consistent template context for customer create/edit validation errors."""
+    context = {
+        "errors": errors,
+        "form_name": cleaned["name"],
+        "form_email": cleaned["email"],
+        "form_phone": cleaned["phone"],
+        "form_address": cleaned["address"],
+        "form_city": cleaned["city"],
+        "form_state": cleaned["state"],
+        "form_pincode": cleaned["pincode"],
+    }
+    if extra:
+        context.update(extra)
+    return context
+
+
 @login_required
 def add_customer(request):
-
+    """Create a new customer via the web form using shared validation."""
     if request.method == "POST":
-
-        name = request.POST.get("name", "").strip()
-        email = request.POST.get("email", "").strip().lower()
-        phone = request.POST.get("phone", "").strip()
-        address = request.POST.get("address", "").strip()
-        city = request.POST.get("city", "").strip()
-        state = request.POST.get("state", "").strip()
-        pincode = request.POST.get("pincode", "").strip()
-
-        errors = {}
-
-        # =========================
-        # NAME VALIDATION
-        # =========================
-
-        if not name:
-            errors["name"] = "Customer name is required."
-
-        elif len(name) < 2:
-            errors["name"] = "Name must contain at least 2 characters."
-
-        elif not all(
-            character.isalpha() or character.isspace()
-            for character in name
-        ):
-            errors["name"] = "Name can contain only letters and spaces."
-
-        # =========================
-        # EMAIL VALIDATION
-        # =========================
-
-        if not email:
-            errors["email"] = "Email address is required."
-
-        elif "@" not in email or "." not in email.split("@")[-1]:
-            errors["email"] = "Please enter a valid email address."
-
-        # =========================
-        # PHONE VALIDATION
-        # =========================
-
-        if not phone:
-            errors["phone"] = "Phone number is required."
-
-        elif not phone.isdigit():
-            errors["phone"] = "Phone number must contain only digits."
-
-        elif len(phone) != 10:
-            errors["phone"] = "Phone number must contain exactly 10 digits."
-
-        # =========================
-        # ADDRESS VALIDATION
-        # =========================
-
-        if not address:
-            errors["address"] = "Address is required."
-
-        elif len(address) < 5:
-            errors["address"] = "Please enter a valid address."
-
-        # =========================
-        # CITY VALIDATION
-        # =========================
-
-        if not city:
-            errors["city"] = "City is required."
-
-        elif len(city) < 2:
-            errors["city"] = "Please enter a valid city."
-
-        # =========================
-        # STATE VALIDATION
-        # =========================
-
-        if not state:
-            errors["state"] = "State is required."
-
-        elif len(state) < 2:
-            errors["state"] = "Please enter a valid state."
-
-        # =========================
-        # PINCODE VALIDATION
-        # =========================
-
-        if not pincode:
-            errors["pincode"] = "Pincode is required."
-
-        elif not pincode.isdigit():
-            errors["pincode"] = "Pincode must contain only digits."
-
-        elif len(pincode) != 6:
-            errors["pincode"] = "Pincode must contain exactly 6 digits."
-
-        # =========================
-        # VALIDATION FAILED
-        # =========================
+        cleaned, errors = validate_customer_payload(request.POST, check_duplicates=True)
 
         if errors:
-
             return render(
                 request,
                 "add_customer.html",
-                {
-                    "errors": errors,
-                    "form_name": name,
-                    "form_email": email,
-                    "form_phone": phone,
-                    "form_address": address,
-                    "form_city": city,
-                    "form_state": state,
-                    "form_pincode": pincode,
-                }
+                _customer_form_error_context(cleaned, errors),
             )
 
-        # =========================
-        # SAVE CUSTOMER
-        # =========================
-
-        Customer.objects.create(
-            name=name,
-            email=email,
-            phone=phone,
-            address=address,
-            city=city,
-            state=state,
-            pincode=pincode,
-        )
-
-        # =========================
-        # SUCCESS MESSAGE
-        # =========================
-
-        messages.success(
-            request,
-            f"Customer '{name}' added successfully."
-        )
-
+        Customer.objects.create(**cleaned)
+        messages.success(request, f"Customer '{cleaned['name']}' added successfully.")
         return redirect("add_customer")
 
-    return render(
-        request,
-        "add_customer.html"
-    )
+    return render(request, "add_customer.html")
 
 
 # ==========================================================
@@ -1555,7 +1443,7 @@ def customer_list(request):
 
 @login_required
 def edit_customer(request, customer_id):
-
+    """Update an existing customer's details using shared validation."""
     try:
         customer = Customer.objects.get(id=customer_id)
     except Customer.DoesNotExist:
@@ -1563,116 +1451,32 @@ def edit_customer(request, customer_id):
         return redirect("customer_list")
 
     if request.method == "POST":
+        cleaned, errors = validate_customer_payload(
+            request.POST,
+            check_duplicates=True,
+            exclude_customer_id=customer.id,
+        )
 
-        name = request.POST.get("name", "").strip()
-        email = request.POST.get("email", "").strip().lower()
-        phone = request.POST.get("phone", "").strip()
-        address = request.POST.get("address", "").strip()
-        city = request.POST.get("city", "").strip()
-        state = request.POST.get("state", "").strip()
-        pincode = request.POST.get("pincode", "").strip()
-
-        errors = {}
-
-        # Name validation
-        if not name:
-            errors["name"] = "Customer name is required."
-        elif len(name) < 2:
-            errors["name"] = "Name must contain at least 2 characters."
-        elif not all(
-            character.isalpha() or character.isspace()
-            for character in name
-        ):
-            errors["name"] = "Name can contain only letters and spaces."
-
-        # Email validation
-        if not email:
-            errors["email"] = "Email address is required."
-        elif "@" not in email or "." not in email.split("@")[-1]:
-            errors["email"] = "Please enter a valid email address."
-
-        # Phone validation
-        if not phone:
-            errors["phone"] = "Phone number is required."
-        elif not phone.isdigit():
-            errors["phone"] = "Phone number must contain only digits."
-        elif len(phone) != 10:
-            errors["phone"] = "Phone number must contain exactly 10 digits."
-
-        # Address validation
-        if not address:
-            errors["address"] = "Address is required."
-        elif len(address) < 5:
-            errors["address"] = "Please enter a valid address."
-
-        # City validation
-        if not city:
-            errors["city"] = "City is required."
-        elif len(city) < 2:
-            errors["city"] = "Please enter a valid city."
-
-        # State validation
-        if not state:
-            errors["state"] = "State is required."
-        elif len(state) < 2:
-            errors["state"] = "Please enter a valid state."
-
-        # Pincode validation
-        if not pincode:
-            errors["pincode"] = "Pincode is required."
-        elif not pincode.isdigit():
-            errors["pincode"] = "Pincode must contain only digits."
-        elif len(pincode) != 6:
-            errors["pincode"] = "Pincode must contain exactly 6 digits."
-
-        # If validation errors
         if errors:
             return render(
                 request,
                 "edit_customer.html",
-                {
-                    "customer": customer,
-                    "errors": errors,
-                    "form_name": name,
-                    "form_email": email,
-                    "form_phone": phone,
-                    "form_address": address,
-                    "form_city": city,
-                    "form_state": state,
-                    "form_pincode": pincode,
-                }
+                _customer_form_error_context(cleaned, errors, extra={"customer": customer}),
             )
 
-        # Update customer
-        customer.name = name
-        customer.email = email
-        customer.phone = phone
-        customer.address = address
-        customer.city = city
-        customer.state = state
-        customer.pincode = pincode
-
+        for field, value in cleaned.items():
+            setattr(customer, field, value)
         customer.save()
 
-        messages.success(
-            request,
-            f"Customer '{name}' updated successfully."
-        )
-
+        messages.success(request, f"Customer '{cleaned['name']}' updated successfully.")
         return redirect("customer_list")
 
-    # GET request
-    return render(
-        request,
-        "edit_customer.html",
-        {
-            "customer": customer
-        }
-    )
+    return render(request, "edit_customer.html", {"customer": customer})
+
 
 @login_required
 def delete_customer(request, customer_id):
-
+    """Delete a customer, catching ProtectedError if referenced by invoices."""
     if request.method != "POST":
         return redirect("customer_list")
 
@@ -1683,14 +1487,16 @@ def delete_customer(request, customer_id):
         return redirect("customer_list")
 
     customer_name = customer.name
+    try:
+        customer.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            f"Cannot delete '{customer_name}' because it is referenced in existing invoices.",
+        )
+        return redirect("customer_list")
 
-    customer.delete()
-
-    messages.success(
-        request,
-        f"Customer '{customer_name}' deleted successfully."
-    )
-
+    messages.success(request, f"Customer '{customer_name}' deleted successfully.")
     return redirect("customer_list")
 
 

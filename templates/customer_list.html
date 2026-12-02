@@ -972,7 +972,7 @@
         <div class="nav-right">
 
             <a
-                href="{% url 'distributor_dashboard' %}"
+                href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}"
                 class="dashboard-link"
             >
                 Dashboard
@@ -1000,6 +1000,16 @@
     <!-- ================= MAIN ================= -->
 
     <main class="main">
+
+        {% if messages %}
+            <div style="margin-bottom: 20px;">
+                {% for message in messages %}
+                    <div style="padding: 13px 16px; border-radius: 10px; margin-bottom: 10px; font-size: 13px; font-weight: 600; {% if 'error' in message.tags %}background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                        {% if 'error' in message.tags %}!{% else %}✓{% endif %} {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
 
 
         <!-- HEADING -->
