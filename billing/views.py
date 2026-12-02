@@ -49,6 +49,11 @@ from .email_service import (
     send_password_recovery_otp_email,
     send_password_reset_success_email,
 )
+from .reports import (
+    REPORT_TYPES,
+    build_admin_report_data,
+    build_csv_response,
+)
 
 from django.db import models
 from django.db.models import ProtectedError
@@ -331,20 +336,78 @@ def distributor_login(request):
     return render(request, "distributor_login.html")
 
 
-@login_required(login_url="admin_login")
-def admin_dashboard(request):
+def _ensure_superuser_access(request):
+    """Redirect non-superusers out of admin-only views and log them out."""
     if not request.user.is_superuser:
         logout(request)
-        messages.error(
-            request,
-            "Admin access required."
-        )
+        messages.error(request, "Admin access required.")
         return redirect("admin_login")
+    return None
 
-    return render(
-        request,
-        "admin_dashboard.html"
-    )
+
+@login_required(login_url="admin_login")
+def admin_dashboard(request):
+    denied = _ensure_superuser_access(request)
+    if denied:
+        return denied
+
+    report_data = build_admin_report_data(request.GET, invoice_limit=5)
+    for err in report_data["filters"]["filter_errors"]:
+        messages.error(request, err)
+
+    context = {
+        **report_data,
+        "top_products_preview": report_data["top_products"][:5],
+        "top_customers_preview": report_data["customer_ledger"][:5],
+        "low_stock_preview": report_data["low_stock_products"][:5],
+        "report_types": REPORT_TYPES,
+    }
+    return render(request, "admin_dashboard.html", context)
+
+
+@login_required(login_url="admin_login")
+def admin_reports(request):
+    """Dedicated admin Reports & Analytics hub with filtering and exports."""
+    denied = _ensure_superuser_access(request)
+    if denied:
+        return denied
+
+    report_data = build_admin_report_data(request.GET)
+    for err in report_data["filters"]["filter_errors"]:
+        messages.error(request, err)
+
+    active_tab = request.GET.get("tab", "overview").strip().lower()
+    if active_tab not in {"overview", "products", "customers", "invoices"}:
+        active_tab = "overview"
+
+    paginator = Paginator(report_data["invoices"], 15)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    export_params = request.GET.copy()
+    export_params.pop("page", None)
+    export_params.pop("tab", None)
+    filter_query_string = export_params.urlencode()
+
+    context = {
+        **report_data,
+        "active_tab": active_tab,
+        "page_obj": page_obj,
+        "report_types": REPORT_TYPES,
+        "filter_query_string": filter_query_string,
+    }
+    return render(request, "admin_reports.html", context)
+
+
+@login_required(login_url="admin_login")
+def admin_reports_export(request):
+    """Download filtered admin reports (sales, gst, products, customers) as CSV."""
+    denied = _ensure_superuser_access(request)
+    if denied:
+        return denied
+
+    report_type = request.GET.get("type", "sales")
+    report_data = build_admin_report_data(request.GET)
+    return build_csv_response(report_type, report_data)
 
 
 @login_required(login_url="distributor_login")

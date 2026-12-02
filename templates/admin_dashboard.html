@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
+    <title>Admin Dashboard | Advance Billing System</title>
 
     <style>
         * {
@@ -26,6 +26,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 16px;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
@@ -38,7 +39,23 @@
         .navbar-actions {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.12);
         }
 
         .nav-btn {
@@ -61,19 +78,49 @@
 
         /* Container */
         .container {
-            max-width: 1000px;
-            margin: 40px auto;
+            max-width: 1180px;
+            margin: 34px auto 60px;
             padding: 0 20px;
+        }
+
+        /* Flash Messages */
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
         }
 
         /* Welcome Card */
         .welcome-card {
             background: white;
-            padding: 32px;
+            padding: 28px 32px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
             border-left: 6px solid #0f172a;
-            margin-bottom: 32px;
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
         }
 
         .badge {
@@ -84,55 +131,85 @@
             font-weight: 700;
             font-size: 12px;
             border-radius: 20px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
 
         .welcome-card h1 {
             color: #0f172a;
-            font-size: 26px;
-            margin-bottom: 8px;
+            font-size: 25px;
+            margin-bottom: 6px;
         }
 
         .welcome-card p {
             color: #64748b;
-            font-size: 15px;
+            font-size: 14px;
+        }
+
+        .welcome-meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .meta-pill {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+            min-width: 96px;
+        }
+
+        .meta-pill strong {
+            display: block;
+            font-size: 18px;
+            color: #0f172a;
+        }
+
+        .meta-pill span {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 600;
         }
 
         /* Section Titles */
         .section-title {
             font-size: 18px;
             color: #0f172a;
-            margin-bottom: 16px;
-            font-weight: 600;
+            margin-bottom: 14px;
+            font-weight: 700;
         }
 
         /* Dashboard Actions Grid */
         .action-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 16px;
+            margin-bottom: 36px;
         }
 
         .action-card {
             background: white;
-            padding: 22px;
+            padding: 20px;
             border-radius: 10px;
             text-decoration: none;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
             border: 1px solid #e2e8f0;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
             transition: all 0.2s ease;
+            text-align: center;
         }
 
         .action-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
         }
 
         .action-card.primary {
@@ -148,6 +225,10 @@
             color: white;
         }
 
+        .action-card.primary .action-sub {
+            color: #cbd5e1;
+        }
+
         .action-card.secondary {
             background: white;
             border-color: #cbd5e1;
@@ -157,10 +238,374 @@
             border-color: #0f172a;
         }
 
+        .action-card.accent {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .action-card.accent:hover {
+            border-color: #2563eb;
+        }
+
         .action-title {
             font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .action-sub {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* ================= DEDICATED REPORTS SECTION ================= */
+        .reports-section {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 26px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+        }
+
+        .reports-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-bottom: 18px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .reports-header h2 {
+            font-size: 21px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .reports-header p {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .reports-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .period-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .period-pill {
+            text-decoration: none;
+            padding: 7px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .period-pill:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .period-pill.active {
+            background: #0f172a;
+            color: white;
+            border-color: #0f172a;
+        }
+
+        .btn-report-primary {
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn-report-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-report-outline {
+            background: white;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-report-outline:hover {
+            border-color: #0f172a;
+            background: #f8fafc;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi-card.revenue {
+            border-top: 3px solid #2563eb;
+        }
+
+        .kpi-card.paid {
+            border-top: 3px solid #16a34a;
+        }
+
+        .kpi-card.gst {
+            border-top: 3px solid #7c3aed;
+        }
+
+        .kpi-card.pending {
+            border-top: 3px solid #d97706;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #475569;
+        }
+
+        /* Report Cards 2-Column Grid */
+        .reports-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+
+        .report-panel {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 14px 18px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-header h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .panel-link {
+            font-size: 12px;
+            font-weight: 600;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .panel-link:hover {
+            text-decoration: underline;
+        }
+
+        .panel-body {
+            padding: 16px 18px;
+            flex: 1;
+        }
+
+        /* Progress / Status Breakdown */
+        .status-row {
+            margin-bottom: 14px;
+        }
+
+        .status-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .status-name {
             font-weight: 600;
             color: #0f172a;
+        }
+
+        .status-figures {
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        .fill-paid { background: #16a34a; }
+        .fill-pending { background: #d97706; }
+        .fill-cancelled { background: #ef4444; }
+
+        /* Compact Report Tables */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .report-table th {
+            text-align: left;
+            padding: 8px 10px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .report-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+            vertical-align: middle;
+        }
+
+        .report-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pill-paid { background: #dcfce7; color: #166534; }
+        .pill-pending { background: #fef3c7; color: #92400e; }
+        .pill-cancelled { background: #fee2e2; color: #991b1b; }
+        .pill-out { background: #fee2e2; color: #991b1b; }
+        .pill-low { background: #fef3c7; color: #92400e; }
+
+        .empty-note {
+            color: #64748b;
+            font-size: 13px;
+            padding: 14px 0;
+            text-align: center;
+        }
+
+        .export-strip {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .export-strip-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .export-links {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .export-chip {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f172a;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 5px 10px;
+            text-decoration: none;
+        }
+
+        .export-chip:hover {
+            background: #e2e8f0;
+        }
+
+        @media (max-width: 900px) {
+            .reports-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         @media (max-width: 640px) {
@@ -173,19 +618,21 @@
                 font-size: 18px;
             }
             .container {
-                margin: 24px auto;
+                margin: 22px auto 40px;
                 padding: 0 14px;
             }
             .welcome-card {
-                padding: 22px 18px;
-                margin-bottom: 24px;
+                padding: 20px 18px;
             }
             .welcome-card h1 {
                 font-size: 21px;
             }
+            .reports-section {
+                padding: 18px 14px;
+            }
             .action-grid {
                 grid-template-columns: 1fr;
-                gap: 14px;
+                gap: 12px;
             }
         }
     </style>
@@ -197,6 +644,11 @@
     <nav class="navbar">
         <div class="brand">Advance Billing System</div>
         <div class="navbar-actions">
+            <a href="{% url 'admin_dashboard' %}" class="nav-link active">Dashboard</a>
+            <a href="{% url 'admin_reports' %}" class="nav-link">Reports</a>
+            <a href="{% url 'invoice_list' %}" class="nav-link">Invoices</a>
+            <a href="{% url 'customer_list' %}" class="nav-link">Customers</a>
+            <a href="{% url 'product_list' %}" class="nav-link">Products</a>
             <a href="{% url 'user_logout' %}" class="nav-btn btn-logout">Logout</a>
         </div>
     </nav>
@@ -204,33 +656,321 @@
     <!-- Main Content Container -->
     <div class="container">
 
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <!-- Welcome Banner -->
         <div class="welcome-card">
-            <span class="badge">Admin Panel</span>
-            <h1>Welcome to Admin Dashboard</h1>
-            <p>Admin login route and dashboard are working successfully.</p>
+            <div>
+                <span class="badge">Admin Panel</span>
+                <h1>Welcome to Admin Dashboard</h1>
+                <p>Manage billing operations, monitor real-time sales &amp; GST reports, and export business statements.</p>
+            </div>
+            <div class="welcome-meta">
+                <div class="meta-pill">
+                    <strong>{{ summary.total_customers }}</strong>
+                    <span>Customers</span>
+                </div>
+                <div class="meta-pill">
+                    <strong>{{ summary.total_products }}</strong>
+                    <span>Products</span>
+                </div>
+                <div class="meta-pill">
+                    <strong>{{ summary.total_distributors }}</strong>
+                    <span>Distributors</span>
+                </div>
+            </div>
         </div>
 
         <!-- Dashboard Quick Actions -->
         <h2 class="section-title">Quick Actions</h2>
-        
+
         <div class="action-grid">
             <a href="{% url 'invoice_list' %}" class="action-card primary">
                 <span class="action-title">Invoices (QR)</span>
+                <span class="action-sub">View &amp; verify all QR bills</span>
             </a>
 
             <a href="{% url 'create_invoice' %}" class="action-card secondary">
                 <span class="action-title">+ Create Invoice</span>
+                <span class="action-sub">Generate new GST invoice</span>
             </a>
 
             <a href="{% url 'customer_list' %}" class="action-card secondary">
                 <span class="action-title">Customers</span>
+                <span class="action-sub">Directory &amp; profiles</span>
             </a>
 
             <a href="{% url 'product_list' %}" class="action-card secondary">
                 <span class="action-title">Products</span>
+                <span class="action-sub">Catalog &amp; stock control</span>
+            </a>
+
+            <a href="{% url 'admin_reports' %}" class="action-card accent">
+                <span class="action-title">Reports &amp; Analytics</span>
+                <span class="action-sub">Date filters, GST &amp; CSV</span>
             </a>
         </div>
+
+        <!-- Dedicated Admin Reports Section -->
+        <section id="reports-section" class="reports-section" aria-label="Admin Reports">
+            <div class="reports-header">
+                <div>
+                    <h2>Reports &amp; Business Analytics</h2>
+                    <p>Live revenue, GST tax collection, payment collection status, top products, customer ledger, and stock alerts.</p>
+                </div>
+
+                <div class="reports-controls">
+                    <div class="period-pills">
+                        {% for period_key, period_label in period_choices %}
+                            {% if period_key != "custom" %}
+                            <a href="{% url 'admin_dashboard' %}?period={{ period_key }}#reports-section"
+                               class="period-pill {% if filters.period == period_key %}active{% endif %}">
+                                {{ period_label }}
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'admin_reports' %}?period={{ filters.period }}" class="btn-report-primary">Open Full Reports</a>
+                    <a href="{% url 'admin_reports_export' %}?type=sales&period={{ filters.period }}" class="btn-report-outline">Export Sales CSV</a>
+                </div>
+            </div>
+
+            <!-- Executive KPI Grid -->
+            <div class="kpi-grid">
+                <div class="kpi-card revenue">
+                    <span class="kpi-label">Total Billed Revenue</span>
+                    <span class="kpi-value">₹{{ summary.billed_revenue|floatformat:2 }}</span>
+                    <span class="kpi-sub">{{ summary.active_invoices_count }} active invoices (Avg ₹{{ summary.average_invoice_value|floatformat:2 }})</span>
+                </div>
+
+                <div class="kpi-card paid">
+                    <span class="kpi-label">Paid Revenue Collected</span>
+                    <span class="kpi-value">₹{{ summary.paid_revenue|floatformat:2 }}</span>
+                    <span class="kpi-sub">{{ summary.collection_rate }}% collection rate ({{ summary.paid_count }} paid)</span>
+                </div>
+
+                <div class="kpi-card gst">
+                    <span class="kpi-label">GST Collected</span>
+                    <span class="kpi-value">₹{{ summary.gst_collected|floatformat:2 }}</span>
+                    <span class="kpi-sub">Taxable subtotal: ₹{{ summary.subtotal_amount|floatformat:2 }}</span>
+                </div>
+
+                <div class="kpi-card pending">
+                    <span class="kpi-label">Pending Receivables</span>
+                    <span class="kpi-value">₹{{ summary.pending_revenue|floatformat:2 }}</span>
+                    <span class="kpi-sub">{{ summary.pending_count }} pending • {{ summary.low_stock_count }} low-stock items</span>
+                </div>
+            </div>
+
+            <!-- Breakdown Panels -->
+            <div class="reports-grid">
+                <!-- Payment Status Breakdown -->
+                <div class="report-panel">
+                    <div class="panel-header">
+                        <h3>Payment Status Breakdown</h3>
+                        <a href="{% url 'admin_reports' %}?period={{ filters.period }}&tab=invoices" class="panel-link">View Invoices →</a>
+                    </div>
+                    <div class="panel-body">
+                        {% for row in status_breakdown %}
+                        <div class="status-row">
+                            <div class="status-meta">
+                                <span class="status-name">{{ row.label }} ({{ row.count }})</span>
+                                <span class="status-figures">₹{{ row.grand_total|floatformat:2 }} • {{ row.count_pct }}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill {% if row.status == 'Paid' %}fill-paid{% elif row.status == 'Pending' %}fill-pending{% else %}fill-cancelled{% endif %}"
+                                     style="width: {{ row.count_pct }}%;"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Inventory & Low Stock Alerts -->
+                <div class="report-panel">
+                    <div class="panel-header">
+                        <h3>Inventory &amp; Low Stock Alerts</h3>
+                        <a href="{% url 'admin_reports' %}?period={{ filters.period }}&tab=products" class="panel-link">Inventory Report →</a>
+                    </div>
+                    <div class="panel-body">
+                        <p style="font-size: 12px; color: #475569; margin-bottom: 12px;">
+                            Catalog Stock Value: <strong>₹{{ summary.inventory_value|floatformat:2 }}</strong> •
+                            Units in Stock: <strong>{{ summary.total_stock_units }}</strong> •
+                            Out of Stock: <strong>{{ summary.out_of_stock_count }}</strong>
+                        </p>
+
+                        {% if low_stock_preview %}
+                        <div class="table-wrap">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Category</th>
+                                        <th class="text-right">Stock</th>
+                                        <th>Alert</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in low_stock_preview %}
+                                    <tr>
+                                        <td><strong>{{ item.name }}</strong></td>
+                                        <td>{{ item.category }}</td>
+                                        <td class="text-right">{{ item.stock }}</td>
+                                        <td>
+                                            {% if item.stock == 0 %}
+                                            <span class="pill pill-out">Out of Stock</span>
+                                            {% else %}
+                                            <span class="pill pill-low">Low Stock</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="empty-note">All products are adequately stocked (above {{ low_stock_threshold }} units).</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Top Selling Products -->
+                <div class="report-panel">
+                    <div class="panel-header">
+                        <h3>Top Selling Products</h3>
+                        <a href="{% url 'admin_reports' %}?period={{ filters.period }}&tab=products" class="panel-link">All Products →</a>
+                    </div>
+                    <div class="panel-body">
+                        {% if top_products_preview %}
+                        <div class="table-wrap">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Category</th>
+                                        <th class="text-right">Units</th>
+                                        <th class="text-right">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for prod in top_products_preview %}
+                                    <tr>
+                                        <td><strong>{{ prod.product__name }}</strong></td>
+                                        <td>{{ prod.product__category }}</td>
+                                        <td class="text-right">{{ prod.units_sold }}</td>
+                                        <td class="text-right"><strong>₹{{ prod.revenue|floatformat:2 }}</strong></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="empty-note">No product sales recorded for this period yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Top Customers Summary -->
+                <div class="report-panel">
+                    <div class="panel-header">
+                        <h3>Top Customers</h3>
+                        <a href="{% url 'admin_reports' %}?period={{ filters.period }}&tab=customers" class="panel-link">Customer Ledger →</a>
+                    </div>
+                    <div class="panel-body">
+                        {% if top_customers_preview %}
+                        <div class="table-wrap">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th class="text-right">Invoices</th>
+                                        <th class="text-right">Pending</th>
+                                        <th class="text-right">Total Billed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cust in top_customers_preview %}
+                                    <tr>
+                                        <td><strong>{{ cust.customer__name }}</strong></td>
+                                        <td class="text-right">{{ cust.invoice_count }}</td>
+                                        <td class="text-right">₹{{ cust.pending_amount|floatformat:2 }}</td>
+                                        <td class="text-right"><strong>₹{{ cust.total_billed|floatformat:2 }}</strong></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="empty-note">No customer invoices found for this period.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Invoices Snapshot -->
+            <div class="report-panel">
+                <div class="panel-header">
+                    <h3>Recent Invoices Snapshot</h3>
+                    <a href="{% url 'admin_reports' %}?period={{ filters.period }}&tab=invoices" class="panel-link">Detailed Invoice Report →</a>
+                </div>
+                <div class="panel-body">
+                    {% if invoices %}
+                    <div class="table-wrap">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Customer</th>
+                                    <th>Date</th>
+                                    <th class="text-right">GST</th>
+                                    <th class="text-right">Grand Total</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for inv in invoices %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'invoice_detail' inv.id %}" style="font-weight: 700; color: #0f172a; text-decoration: none;">
+                                            {{ inv.invoice_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ inv.customer_name }}</td>
+                                    <td>{{ inv.formatted_date }}</td>
+                                    <td class="text-right">₹{{ inv.gst_amount|floatformat:2 }}</td>
+                                    <td class="text-right"><strong>₹{{ inv.grand_total|floatformat:2 }}</strong></td>
+                                    <td>
+                                        <span class="pill {% if inv.payment_status == 'Paid' %}pill-paid{% elif inv.payment_status == 'Pending' %}pill-pending{% else %}pill-cancelled{% endif %}">
+                                            {{ inv.payment_status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="empty-note">No invoices found for the selected reporting period.</p>
+                    {% endif %}
+
+                    <div class="export-strip">
+                        <span class="export-strip-label">Quick CSV Downloads ({{ filters.period|upper }}):</span>
+                        <div class="export-links">
+                            <a href="{% url 'admin_reports_export' %}?type=sales&period={{ filters.period }}" class="export-chip">Sales Report CSV</a>
+                            <a href="{% url 'admin_reports_export' %}?type=gst&period={{ filters.period }}" class="export-chip">GST Summary CSV</a>
+                            <a href="{% url 'admin_reports_export' %}?type=products&period={{ filters.period }}" class="export-chip">Products &amp; Stock CSV</a>
+                            <a href="{% url 'admin_reports_export' %}?type=customers&period={{ filters.period }}" class="export-chip">Customer Ledger CSV</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
 </body>

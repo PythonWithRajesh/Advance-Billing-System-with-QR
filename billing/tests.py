@@ -1581,3 +1581,242 @@ class CustomerCRUDWebTestCase(TestCase):
         self.assertRedirects(res_prot, reverse("customer_list"))
         self.assertIn("referenced in existing invoices", res_prot.content.decode("utf-8"))
         self.assertTrue(Customer.objects.filter(id=self.customer.id).exists())
+
+
+class AdminReportsTestCase(TestCase):
+    """
+    Tests for the dedicated Reports section on Admin Dashboard,
+    the full Admin Reports & Analytics hub (/admin-reports/),
+    and CSV report exports (/admin-reports/export/).
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.admin = User.objects.create_superuser(
+            username="reports_admin",
+            email="reports.admin@enterprise.com",
+            password="AdminPassword123",
+        )
+        self.distributor = User.objects.create_user(
+            username="reports_dist",
+            email="reports.dist@enterprise.com",
+            password="DistPassword123",
+        )
+        self.dashboard_url = reverse("admin_dashboard")
+        self.reports_url = reverse("admin_reports")
+        self.export_url = reverse("admin_reports_export")
+
+        self.customer_paid = Customer.objects.create(
+            name="Apex Retailers",
+            email="apex@example.com",
+            phone="9876500001",
+            address="10 Market Road",
+            city="Ahmedabad",
+            state="Gujarat",
+            pincode="380001",
+        )
+        self.customer_pending = Customer.objects.create(
+            name="=FormulaCustomer",
+            email="formula@example.com",
+            phone="9876500002",
+            address="22 Station Road",
+            city="Surat",
+            state="Gujarat",
+            pincode="395003",
+        )
+
+        self.prod_electronics = Product.objects.create(
+            name="Smart Barcode Scanner",
+            category="Electronics",
+            price=Decimal("1000.00"),
+            stock=12,
+            gst_rate=Decimal("18.00"),
+            description="2D QR and barcode scanner",
+        )
+        self.prod_low_stock = Product.objects.create(
+            name="Thermal Paper Roll",
+            category="Stationery",
+            price=Decimal("200.00"),
+            stock=3,
+            gst_rate=Decimal("12.00"),
+            description="POS receipt paper",
+        )
+        self.prod_out_of_stock = Product.objects.create(
+            name="Bluetooth Mini Printer",
+            category="Electronics",
+            price=Decimal("2500.00"),
+            stock=0,
+            gst_rate=Decimal("18.00"),
+            description="Portable thermal printer",
+        )
+
+        # Paid invoice (today)
+        self.inv_paid = Invoice.objects.create(
+            invoice_number="INV-RPT-1001",
+            customer=self.customer_paid,
+            subtotal=Decimal("2000.00"),
+            gst_amount=Decimal("360.00"),
+            grand_total=Decimal("2360.00"),
+            payment_status="Paid",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_paid,
+            product=self.prod_electronics,
+            quantity=2,
+            unit_price=Decimal("1000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("360.00"),
+            total_price=Decimal("2360.00"),
+        )
+
+        # Pending invoice (10 days ago)
+        self.inv_pending = Invoice.objects.create(
+            invoice_number="INV-RPT-1002",
+            customer=self.customer_pending,
+            subtotal=Decimal("400.00"),
+            gst_amount=Decimal("48.00"),
+            grand_total=Decimal("448.00"),
+            payment_status="Pending",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_pending,
+            product=self.prod_low_stock,
+            quantity=2,
+            unit_price=Decimal("200.00"),
+            gst_rate=Decimal("12.00"),
+            gst_amount=Decimal("48.00"),
+            total_price=Decimal("448.00"),
+        )
+        ten_days_ago = timezone.now() - timedelta(days=10)
+        Invoice.objects.filter(id=self.inv_pending.id).update(invoice_date=ten_days_ago)
+
+        # Cancelled invoice (excluded from active revenue & GST collected)
+        self.inv_cancelled = Invoice.objects.create(
+            invoice_number="INV-RPT-1003",
+            customer=self.customer_paid,
+            subtotal=Decimal("2500.00"),
+            gst_amount=Decimal("450.00"),
+            grand_total=Decimal("2950.00"),
+            payment_status="Cancelled",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_cancelled,
+            product=self.prod_out_of_stock,
+            quantity=1,
+            unit_price=Decimal("2500.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("450.00"),
+            total_price=Decimal("2950.00"),
+        )
+
+    def test_admin_only_access_control(self):
+        # Anonymous requests redirect to admin_login
+        for url in [self.dashboard_url, self.reports_url, self.export_url]:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 302)
+            self.assertIn(reverse("admin_login"), res.url)
+
+        # Distributor (non-superuser) requests are blocked and logged out
+        for url in [self.dashboard_url, self.reports_url, self.export_url]:
+            self.client.force_login(self.distributor)
+            res = self.client.get(url)
+            self.assertRedirects(res, reverse("admin_login"))
+
+    def test_admin_dashboard_renders_dedicated_reports_section_and_kpis(self):
+        self.client.force_login(self.admin)
+        res = self.client.get(self.dashboard_url)
+        self.assertEqual(res.status_code, 200)
+        content = res.content.decode("utf-8")
+
+        self.assertIn("Reports &amp; Business Analytics", content)
+        self.assertIn("Open Full Reports", content)
+        self.assertIn("Export Sales CSV", content)
+        self.assertIn("Payment Status Breakdown", content)
+        self.assertIn("Inventory &amp; Low Stock Alerts", content)
+        self.assertIn("Top Selling Products", content)
+        self.assertIn("Top Customers", content)
+
+        # Verify KPI totals exclude Cancelled invoice from active billed revenue & GST
+        summary = res.context["summary"]
+        self.assertEqual(summary["total_invoices"], 3)
+        self.assertEqual(summary["active_invoices_count"], 2)
+        self.assertEqual(summary["paid_count"], 1)
+        self.assertEqual(summary["pending_count"], 1)
+        self.assertEqual(summary["cancelled_count"], 1)
+        self.assertEqual(summary["billed_revenue"], Decimal("2808.00"))
+        self.assertEqual(summary["paid_revenue"], Decimal("2360.00"))
+        self.assertEqual(summary["pending_revenue"], Decimal("448.00"))
+        self.assertEqual(summary["gst_collected"], Decimal("408.00"))
+        self.assertEqual(summary["low_stock_count"], 2)
+        self.assertEqual(summary["out_of_stock_count"], 1)
+
+        # Quick period filter on dashboard (Last 7 Days excludes 10-day-old pending invoice)
+        res_7d = self.client.get(f"{self.dashboard_url}?period=7d")
+        self.assertEqual(res_7d.status_code, 200)
+        summary_7d = res_7d.context["summary"]
+        self.assertEqual(summary_7d["paid_revenue"], Decimal("2360.00"))
+        self.assertEqual(summary_7d["pending_revenue"], Decimal("0.00"))
+
+    def test_admin_reports_hub_tabs_and_filters(self):
+        self.client.force_login(self.admin)
+
+        # Overview, Products, Customers, Invoices tabs all render
+        for tab in ["overview", "products", "customers", "invoices"]:
+            res = self.client.get(f"{self.reports_url}?tab={tab}")
+            self.assertEqual(res.status_code, 200)
+
+        # Filter by status=Paid
+        res_paid = self.client.get(f"{self.reports_url}?status=Paid&tab=invoices")
+        self.assertEqual(res_paid.status_code, 200)
+        self.assertEqual(res_paid.context["summary"]["total_invoices"], 1)
+        self.assertIn("INV-RPT-1001", res_paid.content.decode("utf-8"))
+        self.assertNotIn("INV-RPT-1002", res_paid.content.decode("utf-8"))
+
+        # Filter by category=Stationery
+        res_cat = self.client.get(f"{self.reports_url}?category=Stationery&tab=products")
+        self.assertEqual(res_cat.status_code, 200)
+        content_cat = res_cat.content.decode("utf-8")
+        self.assertIn("Thermal Paper Roll", content_cat)
+        self.assertNotIn("Smart Barcode Scanner", content_cat)
+
+        # Custom date range including only today
+        today_str = timezone.localdate().isoformat()
+        res_date = self.client.get(
+            f"{self.reports_url}?start_date={today_str}&end_date={today_str}"
+        )
+        self.assertEqual(res_date.status_code, 200)
+        self.assertEqual(res_date.context["summary"]["pending_count"], 0)
+        self.assertEqual(res_date.context["summary"]["paid_count"], 1)
+
+        # Invalid date range displays friendly error without crashing
+        res_bad = self.client.get(
+            f"{self.reports_url}?start_date=2026-12-10&end_date=2026-12-01"
+        )
+        self.assertEqual(res_bad.status_code, 200)
+        self.assertIn("From Date cannot be later than To Date.", res_bad.content.decode("utf-8"))
+
+    def test_admin_reports_csv_exports_and_formula_neutralization(self):
+        import csv
+        import io
+
+        self.client.force_login(self.admin)
+
+        for rtype, expected_header in [
+            ("sales", "Invoice Number"),
+            ("gst", "Taxable Subtotal (Rs.)"),
+            ("products", "Product Name"),
+            ("customers", "Customer Name"),
+        ]:
+            res = self.client.get(f"{self.export_url}?type={rtype}")
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("text/csv", res["Content-Type"])
+            self.assertIn(f"advance_billing_{rtype}_report_", res["Content-Disposition"])
+
+            rows = list(csv.reader(io.StringIO(res.content.decode("utf-8"))))
+            self.assertTrue(len(rows) >= 2)
+            self.assertIn(expected_header, rows[0])
+
+        # Verify formula-injection neutralization on customer name '=FormulaCustomer'
+        res_cust = self.client.get(f"{self.export_url}?type=customers")
+        cust_csv = res_cust.content.decode("utf-8")
+        self.assertIn("'=FormulaCustomer", cust_csv)

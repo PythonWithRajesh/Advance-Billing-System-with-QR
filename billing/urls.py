@@ -36,6 +36,18 @@ urlpatterns = [
         name="admin_dashboard"
     ),
 
+    path(
+        "admin-reports/",
+        views.admin_reports,
+        name="admin_reports"
+    ),
+
+    path(
+        "admin-reports/export/",
+        views.admin_reports_export,
+        name="admin_reports_export"
+    ),
+
     # Distributor
     path(
         "distributor-login/",
