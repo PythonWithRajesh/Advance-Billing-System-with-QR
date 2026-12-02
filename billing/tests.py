@@ -1043,6 +1043,14 @@ class ProductCRUDWebTestCase(TestCase):
         }
 
     def test_create_product_validation_and_success(self):
+        # GET renders upgraded form with live preview, View Products link, and connected API
+        res_get = self.client.get(reverse("add_product"))
+        self.assertEqual(res_get.status_code, 200)
+        get_html = res_get.content.decode("utf-8")
+        self.assertIn("Live Pricing &amp; GST Preview", get_html)
+        self.assertIn('data-api-url="/api/products/"', get_html)
+        self.assertIn(reverse("product_list"), get_html)
+
         # Empty / invalid input check
         res_bad = self.client.post(reverse("add_product"), {
             "name": "A",
@@ -1091,8 +1099,36 @@ class ProductCRUDWebTestCase(TestCase):
         res_list = self.client.get(reverse("product_list"))
         self.assertEqual(res_list.status_code, 200)
         html = res_list.content.decode("utf-8")
+        self.assertIn("Product Management", html)
+        self.assertIn("Stock Valuation", html)
+        self.assertIn("Quick Stock Update", html)
         self.assertIn("Thermal Receipt Printer", html)
         self.assertIn("A4 Billing Paper", html)
+
+        # Filter by stock status
+        low_item = Product.objects.create(
+            name="USB Cable",
+            category="Electronics",
+            price=Decimal("150.00"),
+            stock=4,
+            gst_rate=Decimal("18.00"),
+        )
+        out_item = Product.objects.create(
+            name="Empty Cartridge",
+            category="Stationery",
+            price=Decimal("500.00"),
+            stock=0,
+            gst_rate=Decimal("12.00"),
+        )
+        res_low = self.client.get(f"{reverse('product_list')}?stock=low_stock")
+        self.assertIn("USB Cable", res_low.content.decode("utf-8"))
+        self.assertNotIn("A4 Billing Paper", res_low.content.decode("utf-8"))
+
+        res_out = self.client.get(f"{reverse('product_list')}?stock=out_of_stock")
+        self.assertIn("Empty Cartridge", res_out.content.decode("utf-8"))
+        self.assertNotIn("USB Cable", res_out.content.decode("utf-8"))
+        low_item.delete()
+        out_item.delete()
 
         # Filter by category
         res_cat = self.client.get(f"{reverse('product_list')}?category=Stationery")
@@ -1127,6 +1163,11 @@ class ProductCRUDWebTestCase(TestCase):
             stock=5,
             gst_rate=Decimal("18.00"),
         )
+
+        # GET edit page renders live preview
+        res_get = self.client.get(reverse("edit_product", args=[product.id]))
+        self.assertEqual(res_get.status_code, 200)
+        self.assertIn("Live Pricing &amp; GST Preview", res_get.content.decode("utf-8"))
 
         # Invalid update
         res_bad = self.client.post(reverse("edit_product", args=[product.id]), {

@@ -1737,9 +1737,10 @@ def add_product(request):
 
 @login_required
 def product_list(request):
-    """List, search, filter by category, and paginate products."""
+    """List, search, filter by category and stock status, and paginate products."""
     search_query = request.GET.get("search", "").strip()
     category_filter = request.GET.get("category", "").strip()
+    stock_filter = request.GET.get("stock", "").strip()
 
     products = Product.objects.all()
 
@@ -1756,6 +1757,32 @@ def product_list(request):
     else:
         category_filter = ""
 
+    if stock_filter == "in_stock":
+        products = products.filter(stock__gt=10)
+    elif stock_filter == "low_stock":
+        products = products.filter(stock__gte=1, stock__lte=10)
+    elif stock_filter == "out_of_stock":
+        products = products.filter(stock=0)
+    else:
+        stock_filter = ""
+
+    all_products = Product.objects.all()
+    total_products = all_products.count()
+    in_stock_count = all_products.filter(stock__gt=10).count()
+    low_stock_count = all_products.filter(stock__gte=1, stock__lte=10).count()
+    out_of_stock_count = all_products.filter(stock=0).count()
+    inventory_value = (
+        all_products.aggregate(
+            total=models.Sum(
+                models.ExpressionWrapper(
+                    models.F("price") * models.F("stock"),
+                    output_field=models.DecimalField(max_digits=16, decimal_places=2),
+                )
+            )
+        )["total"]
+        or Decimal("0.00")
+    )
+
     paginator = Paginator(products, 8)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
@@ -1765,8 +1792,13 @@ def product_list(request):
         "page_obj": page_obj,
         "search_query": search_query,
         "category_filter": category_filter,
+        "stock_filter": stock_filter,
         "categories": Product.CATEGORY_CHOICES,
-        "total_products": Product.objects.count(),
+        "total_products": total_products,
+        "in_stock_count": in_stock_count,
+        "low_stock_count": low_stock_count,
+        "out_of_stock_count": out_of_stock_count,
+        "inventory_value": inventory_value,
         "showing_products": products.count(),
     }
     return render(request, "product_list.html", context)

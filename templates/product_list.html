@@ -1,982 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Products | Advance Billing</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management | Advance Billing</title>
 
     <style>
+        :root {
+            --forest: #022c22;
+            --emerald-dark: #064e3b;
+            --emerald: #047857;
+            --emerald-bright: #10b981;
+            --emerald-soft: #ecfdf5;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #dbe5e1;
+            --bg-page: #f3f7f5;
+            --danger: #dc2626;
+        }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
-
 
         body {
             min-height: 100vh;
-            background: #f4f7f5;
-            color: #24362f;
+            background: var(--bg-page);
+            color: var(--text-main);
         }
 
-
-        /* =========================
-           NAVBAR
-        ========================= */
-
+        /* ================= NAVBAR ================= */
         .navbar {
-            width: 100%;
-            background: #1f332d;
-            color: white;
-
-            padding: 16px 5%;
-
+            min-height: 68px;
+            background: var(--forest);
             display: flex;
-            justify-content: space-between;
             align-items: center;
-
-            gap: 20px;
+            justify-content: space-between;
+            padding: 0 5%;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(2, 44, 34, 0.18);
         }
-
 
         .brand {
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: .2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            text-decoration: none;
+            color: #ffffff;
         }
 
+        .brand-badge {
+            width: 40px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
+        .brand div span {
+            color: #34d399;
+        }
 
         .nav-links {
             display: flex;
             align-items: center;
-            gap: 10px;
-        }
-
-
-        .nav-links a {
-            color: white;
-            text-decoration: none;
-
-            padding: 9px 14px;
-
-            border-radius: 7px;
-
-            font-size: 13px;
-            font-weight: 600;
-
-            transition: .2s;
-        }
-
-
-        .dashboard-link {
-            background: #36574b;
-        }
-
-
-        .dashboard-link:hover {
-            background: #44685a;
-        }
-
-
-        .logout-link {
-            background: #b64040;
-        }
-
-
-        .logout-link:hover {
-            background: #963636;
-        }
-
-
-        /* =========================
-           PAGE
-        ========================= */
-
-        .page {
-            width: 100%;
-            max-width: 1250px;
-
-            margin: 42px auto;
-
-            padding: 0 20px;
-        }
-
-
-        .heading {
-            margin-bottom: 25px;
-
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-
-            gap: 20px;
-        }
-
-
-        .heading h1 {
-            font-size: 30px;
-
-            color: #203b32;
-
-            margin-bottom: 7px;
-        }
-
-
-        .heading p {
-            color: #68756f;
-
-            font-size: 14px;
-        }
-
-
-        .add-product-btn {
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            background: #2e5849;
-
-            color: white;
-
-            text-decoration: none;
-
-            padding: 11px 17px;
-
-            border-radius: 8px;
-
-            font-size: 13px;
-            font-weight: 600;
-
-            white-space: nowrap;
-
-            transition: .2s;
-        }
-
-
-        .add-product-btn:hover {
-            background: #24483c;
-
-            transform: translateY(-1px);
-        }
-
-
-        /* =========================
-           STATS
-        ========================= */
-
-        .stats {
-            display: grid;
-
-            grid-template-columns:
-                repeat(3, 1fr);
-
-            gap: 16px;
-
-            margin-bottom: 20px;
-        }
-
-
-        .stat-card {
-            background: white;
-
-            border: 1px solid #e1e8e4;
-
-            border-radius: 12px;
-
-            padding: 18px 20px;
-
-            box-shadow:
-                0 4px 15px rgba(31, 51, 45, .04);
-        }
-
-
-        .stat-label {
-            color: #718079;
-
-            font-size: 12px;
-
-            margin-bottom: 6px;
-        }
-
-
-        .stat-value {
-            color: #29483d;
-
-            font-size: 24px;
-
-            font-weight: 700;
-        }
-
-
-        /* =========================
-           MAIN CARD
-        ========================= */
-
-        .card {
-            background: white;
-
-            border: 1px solid #e1e8e4;
-
-            border-radius: 15px;
-
-            padding: 22px;
-
-            box-shadow:
-                0 8px 30px rgba(31, 51, 45, .07);
-        }
-
-
-        /* =========================
-           SEARCH
-        ========================= */
-
-        .search-area {
-            display: flex;
-
-            justify-content: space-between;
-
-            align-items: center;
-
-            gap: 15px;
-
-            margin-bottom: 22px;
-        }
-
-
-        .search-form {
-            display: flex;
-
-            width: 100%;
-
-            max-width: 650px;
-
-            gap: 8px;
-        }
-
-
-        .search-input {
-            flex: 1;
-
-            height: 44px;
-
-            border: 1px solid #ccd8d2;
-
-            border-radius: 8px;
-
-            padding: 0 13px;
-
-            outline: none;
-
-            font-size: 14px;
-
-            color: #24362f;
-
-            background: white;
-
-            transition: .2s;
-        }
-
-
-        .search-input:focus {
-            border-color: #315c4d;
-
-            box-shadow:
-                0 0 0 3px rgba(49, 92, 77, .10);
-        }
-
-
-        .search-btn {
-            height: 44px;
-
-            border: none;
-
-            background: #2e5849;
-
-            color: white;
-
-            border-radius: 8px;
-
-            padding: 0 18px;
-
-            font-size: 13px;
-
-            font-weight: 600;
-
-            cursor: pointer;
-
-            transition: .2s;
-        }
-
-
-        .search-btn:hover {
-            background: #24483c;
-        }
-
-
-        .clear-btn {
-            display: inline-flex;
-
-            height: 44px;
-
-            align-items: center;
-            justify-content: center;
-
-            padding: 0 15px;
-
-            background: #edf1ef;
-
-            color: #35443e;
-
-            text-decoration: none;
-
-            border-radius: 8px;
-
-            font-size: 13px;
-
-            font-weight: 600;
-
-            transition: .2s;
-        }
-
-
-        .clear-btn:hover {
-            background: #dfe7e3;
-        }
-
-
-        /* =========================
-           TABLE
-        ========================= */
-
-        .table-wrapper {
-            width: 100%;
-
-            overflow-x: auto;
-
-            border: 1px solid #e4ebe7;
-
-            border-radius: 10px;
-        }
-
-
-        table {
-            width: 100%;
-
-            min-width: 1080px;
-
-            border-collapse: collapse;
-        }
-
-
-        thead {
-            background: #edf4f0;
-        }
-
-
-        th {
-            text-align: left;
-
-            padding: 14px 13px;
-
-            color: #315345;
-
-            font-size: 12px;
-
-            font-weight: 700;
-
-            white-space: nowrap;
-
-            border-bottom: 1px solid #dce6e1;
-        }
-
-
-        td {
-            padding: 14px 13px;
-
-            color: #4b5b54;
-
-            font-size: 13px;
-
-            border-bottom: 1px solid #edf1ef;
-
-            vertical-align: middle;
-        }
-
-
-        tbody tr {
-            transition: .15s;
-        }
-
-
-        tbody tr:hover {
-            background: #fafcfb;
-        }
-
-
-        tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-
-        /* =========================
-           PRODUCT
-        ========================= */
-
-        .product-name {
-            color: #263f35;
-
-            font-weight: 700;
-        }
-
-
-        .category {
-            display: inline-block;
-
-            padding: 5px 9px;
-
-            border-radius: 20px;
-
-            background: #edf4f0;
-
-            color: #315345;
-
-            font-size: 11px;
-
-            font-weight: 600;
-        }
-
-
-        .price {
-            color: #29483d;
-
-            font-weight: 700;
-
-            white-space: nowrap;
-        }
-
-
-        .stock {
-            display: inline-block;
-
-            font-weight: 600;
-
-            font-size: 12px;
-
-            padding: 5px 9px;
-
-            border-radius: 20px;
-
-            white-space: nowrap;
-        }
-
-
-        .stock.available {
-            color: #27704a;
-
-            background: #eaf6ef;
-        }
-
-
-        .stock.low {
-            color: #a25d00;
-
-            background: #fff4df;
-        }
-
-
-        .stock.out {
-            color: #b83232;
-
-            background: #fdecec;
-        }
-
-
-        .gst {
-            color: #586860;
-
-            white-space: nowrap;
-        }
-
-
-        .description {
-            max-width: 220px;
-
-            color: #6d7974;
-
-            line-height: 1.5;
-        }
-
-
-        /* =========================
-           ACTIONS
-        ========================= */
-
-        .actions {
-            display: flex;
-
-            align-items: center;
-
-            gap: 7px;
-
-            white-space: nowrap;
-        }
-
-
-        .edit-btn,
-        .delete-btn {
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            min-width: 70px;
-
-            height: 34px;
-
-            padding: 0 11px;
-
-            border-radius: 7px;
-
-            font-size: 12px;
-
-            font-weight: 600;
-
-            cursor: pointer;
-
-            transition: .2s;
-        }
-
-
-        .edit-btn {
-            background: #e9f0ff;
-
-            color: #2563eb;
-
-            text-decoration: none;
-
-            border: 1px solid #d7e3ff;
-        }
-
-
-        .edit-btn:hover {
-            background: #dce8ff;
-
-            border-color: #bfd2ff;
-        }
-
-
-        .view-btn {
-            background: #ecfdf5;
-            color: #047857;
-            text-decoration: none;
-            border: 1px solid #bbf7d0;
-        }
-
-
-        .view-btn:hover {
-            background: #d1fae5;
-            border-color: #86efac;
-        }
-
-
-        .delete-btn {
-            background: #fff0f0;
-
-            color: #c62828;
-
-            border: 1px solid #ffd7d7;
-        }
-
-
-        .delete-btn:hover {
-            background: #ffe2e2;
-
-            border-color: #ffc3c3;
-        }
-
-
-        /* =========================
-           EMPTY STATE
-        ========================= */
-
-        .empty-state {
-            text-align: center;
-
-            padding: 65px 20px;
-
-            color: #6d7974;
-        }
-
-
-        .empty-icon {
-            width: 60px;
-            height: 60px;
-
-            margin: 0 auto 18px;
-
-            display: flex;
-
-            align-items: center;
-            justify-content: center;
-
-            border-radius: 50%;
-
-            background: #edf4f0;
-
-            color: #315345;
-
-            font-size: 25px;
-
-            font-weight: 700;
-        }
-
-
-        .empty-state h3 {
-            color: #35483f;
-
-            margin-bottom: 8px;
-
-            font-size: 18px;
-        }
-
-
-        .empty-state p {
-            font-size: 13px;
-
-            margin-bottom: 20px;
-        }
-
-
-        /* =========================
-           PAGINATION
-        ========================= */
-
-        .pagination-area {
-            display: flex;
-
-            justify-content: space-between;
-
-            align-items: center;
-
-            gap: 15px;
-
-            margin-top: 22px;
-        }
-
-
-        .page-info {
-            color: #68756f;
-
-            font-size: 13px;
-        }
-
-
-        .pagination {
-            display: flex;
-
-            align-items: center;
-
-            gap: 6px;
-
+            gap: 12px;
             flex-wrap: wrap;
         }
 
-
-        .page-link {
-            min-width: 36px;
-
-            height: 36px;
-
-            padding: 0 10px;
-
-            display: inline-flex;
-
-            align-items: center;
-            justify-content: center;
-
-            border: 1px solid #d6e0db;
-
-            border-radius: 7px;
-
-            color: #355348;
-
-            background: white;
-
+        .nav-link {
+            color: #d1fae5;
             text-decoration: none;
-
-            font-size: 12px;
-
-            font-weight: 600;
-
-            transition: .2s;
-        }
-
-
-        .page-link:hover {
-            background: #edf4f0;
-        }
-
-
-        .page-link.active {
-            background: #2e5849;
-
-            border-color: #2e5849;
-
-            color: white;
-        }
-
-
-        .page-link.disabled {
-            opacity: .45;
-
-            pointer-events: none;
-        }
-
-
-        .dots {
-            color: #7b8782;
-
-            padding: 0 3px;
-
             font-size: 13px;
-        }
-
-
-        /* =========================
-           DELETE MODAL
-        ========================= */
-
-        .delete-modal {
-            display: none;
-
-            position: fixed;
-
-            inset: 0;
-
-            z-index: 9999;
-
-            background:
-                rgba(18, 30, 25, .62);
-
-            align-items: center;
-
-            justify-content: center;
-
-            padding: 20px;
-
-            backdrop-filter: blur(3px);
-        }
-
-
-        .delete-modal.show {
-            display: flex;
-        }
-
-
-        .delete-modal-content {
-            width: 100%;
-
-            max-width: 430px;
-
-            background: white;
-
-            border-radius: 18px;
-
-            padding: 30px;
-
-            text-align: center;
-
-            box-shadow:
-                0 25px 70px rgba(0, 0, 0, .25);
-
-            animation: modalShow .2s ease;
-        }
-
-
-        @keyframes modalShow {
-
-            from {
-                opacity: 0;
-                transform: translateY(10px) scale(.97);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-
-        }
-
-
-        .delete-icon {
-            width: 62px;
-            height: 62px;
-
-            margin: 0 auto 18px;
-
-            display: flex;
-
-            align-items: center;
-            justify-content: center;
-
-            border-radius: 50%;
-
-            background: #fff0f0;
-
-            color: #dc2626;
-
-            font-size: 28px;
-
-            font-weight: 700;
-        }
-
-
-        .delete-modal-content h2 {
-            font-size: 21px;
-
-            color: #1f332d;
-
-            margin-bottom: 10px;
-        }
-
-
-        .delete-modal-content p {
-            color: #6b7771;
-
-            font-size: 14px;
-
-            line-height: 1.6;
-        }
-
-
-        .delete-modal-content strong {
-            color: #24362f;
-        }
-
-
-        .warning-text {
-            margin-top: 5px;
-
-            color: #c62828 !important;
-
-            font-size: 12px !important;
-        }
-
-
-        .modal-actions {
-            display: flex;
-
-            justify-content: center;
-
-            gap: 10px;
-
-            margin-top: 25px;
-        }
-
-
-        .cancel-delete,
-        .confirm-delete {
-            min-width: 120px;
-
-            height: 40px;
-
-            border: none;
-
-            border-radius: 8px;
-
-            font-size: 13px;
-
             font-weight: 600;
-
-            cursor: pointer;
-
-            transition: .2s;
+            padding: 7px 11px;
+            border-radius: 7px;
+            transition: background 0.15s, color 0.15s;
         }
 
-
-        .cancel-delete {
-            background: #edf1ef;
-
-            color: #35443e;
+        .nav-link:hover, .nav-link.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
         }
 
-
-        .cancel-delete:hover {
-            background: #dfe7e3;
-        }
-
-
-        .confirm-delete {
+        .logout-link {
             background: #dc2626;
-
-            color: white;
+            color: #ffffff;
+            padding: 8px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            transition: background 0.15s;
         }
 
-
-        .confirm-delete:hover {
+        .logout-link:hover {
             background: #b91c1c;
         }
 
-
-        /* =========================
-           SUCCESS MESSAGE
-        ========================= */
-
+        /* ================= TOAST MESSAGES ================= */
         .messages {
             position: fixed;
-
-            top: 85px;
-
-            right: 25px;
-
+            top: 82px;
+            right: 24px;
             z-index: 10000;
-
-            width: 350px;
-
-            max-width: calc(100% - 30px);
+            width: 360px;
+            max-width: calc(100% - 28px);
         }
-
 
         .message {
             display: flex;
-
             align-items: flex-start;
-
             gap: 10px;
-
-            background: white;
-
-            border: 1px solid #cde8d8;
-
-            border-left: 4px solid #2e8b57;
-
-            color: #28543d;
-
-            padding: 14px 16px;
-
-            border-radius: 9px;
-
-            box-shadow:
-                0 10px 30px rgba(31, 51, 45, .12);
-
+            background: #ffffff;
+            border: 1px solid #a7f3d0;
+            border-left: 4px solid #047857;
+            color: #065f46;
+            padding: 13px 16px;
+            border-radius: 10px;
+            box-shadow: 0 12px 30px rgba(2, 44, 34, 0.14);
             font-size: 13px;
-
             margin-bottom: 10px;
-
-            animation: messageShow .25s ease;
+            animation: messageShow 0.25s ease;
         }
-
 
         .message.error-msg {
             border-color: #fecaca;
@@ -985,1040 +143,1052 @@
             background: #fef2f2;
         }
 
-
         @keyframes messageShow {
-
-            from {
-                opacity: 0;
-                transform: translateX(20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-
+            from { opacity: 0; transform: translateX(18px); }
+            to { opacity: 1; transform: translateX(0); }
         }
-
 
         .message-icon {
-            font-weight: 700;
-
-            font-size: 16px;
+            font-weight: 800;
+            font-size: 15px;
         }
 
+        /* ================= MAIN ================= */
+        .page {
+            width: 100%;
+            max-width: 1280px;
+            margin: 34px auto;
+            padding: 0 20px 60px;
+        }
 
-        /* =========================
-           RESPONSIVE
-        ========================= */
+        .heading {
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
 
-        @media (max-width: 900px) {
+        .breadcrumb {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
 
-            .heading {
-                flex-direction: column;
+        .breadcrumb a {
+            color: var(--emerald);
+            font-weight: 600;
+            text-decoration: none;
+        }
 
-                align-items: flex-start;
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        .heading h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--forest);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .heading p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .add-product-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #047857, #059669);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 6px 18px rgba(4, 120, 87, 0.24);
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .add-product-btn:hover {
+            background: linear-gradient(135deg, #065f46, #047857);
+            transform: translateY(-1px);
+        }
+
+        /* ================= STATS CARDS ================= */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 18px rgba(2, 44, 34, 0.04);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            color: var(--forest);
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .stat-value.warn {
+            color: #b45309;
+        }
+
+        .stat-value.danger {
+            color: #b91c1c;
+        }
+
+        .stat-sub {
+            font-size: 11px;
+            color: var(--emerald);
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* ================= MAIN CARD & TOOLBAR ================= */
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(2, 44, 34, 0.07);
+            overflow: hidden;
+        }
+
+        .search-area {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e6efeb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: #fbfdfc;
+        }
+
+        .search-form {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            height: 42px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 9px;
+            padding: 0 13px;
+            outline: none;
+            font-size: 13px;
+            color: var(--text-main);
+            background: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+        }
+
+        .category-select, .stock-select {
+            max-width: 185px;
+            flex: 0 0 auto;
+            cursor: pointer;
+        }
+
+        .search-btn {
+            height: 42px;
+            padding: 0 18px;
+            border: none;
+            border-radius: 9px;
+            background: var(--forest);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .search-btn:hover {
+            background: var(--emerald-dark);
+        }
+
+        .clear-btn {
+            height: 42px;
+            padding: 0 15px;
+            border-radius: 9px;
+            background: #e8efec;
+            color: #245047;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clear-btn:hover {
+            background: #d7e5df;
+        }
+
+        /* ================= TABLE ================= */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            background: #f4f8f6;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 13px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2ebe7;
+        }
+
+        tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #eef4f1;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f9fcfb;
+        }
+
+        .product-name {
+            font-weight: 700;
+            color: var(--forest);
+        }
+
+        .product-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .category {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #eef2ff;
+            color: #3730a3;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .price {
+            font-weight: 800;
+            color: var(--forest);
+        }
+
+        .gst {
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .stock {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .stock.available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .stock.low {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .stock.out {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+
+        .actions a, .actions button {
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .view-btn {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #bbf7d0;
+        }
+
+        .view-btn:hover {
+            background: #d1fae5;
+        }
+
+        .stock-btn {
+            background: #fefce8;
+            color: #a16207;
+            border: 1px solid #fde68a;
+        }
+
+        .stock-btn:hover {
+            background: #fef08a;
+        }
+
+        .edit-btn {
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+        }
+
+        .edit-btn:hover {
+            background: #dbeafe;
+        }
+
+        .delete-btn {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .delete-btn:hover {
+            background: #fee2e2;
+        }
+
+        /* ================= EMPTY STATE ================= */
+        .empty-state {
+            text-align: center;
+            padding: 64px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .empty-state h3 {
+            color: var(--forest);
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        /* ================= PAGINATION ================= */
+        .pagination-area {
+            padding: 18px 24px;
+            border-top: 1px solid #e6efeb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: #fbfdfc;
+        }
+
+        .page-info {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .page-link {
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--forest);
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .page-link:hover:not(.disabled):not(.active) {
+            background: var(--emerald-soft);
+            border-color: var(--emerald);
+        }
+
+        .page-link.active {
+            background: var(--emerald);
+            border-color: var(--emerald);
+            color: #ffffff;
+        }
+
+        .page-link.disabled {
+            color: #94a3b8;
+            background: #f8fafc;
+            cursor: default;
+        }
+
+        .dots {
+            padding: 0 4px;
+            color: var(--text-muted);
+        }
+
+        /* ================= MODALS ================= */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(2, 44, 34, 0.58);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 430px;
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 28px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
+            animation: modalShow 0.18s ease;
+        }
+
+        @keyframes modalShow {
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-box.centered {
+            text-align: center;
+        }
+
+        .delete-icon {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #fee2e2;
+            color: #dc2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .modal-box h3 {
+            font-size: 19px;
+            color: var(--forest);
+            margin-bottom: 8px;
+        }
+
+        .modal-box p {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .modal-input-group {
+            margin-bottom: 14px;
+        }
+
+        .modal-input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .modal-input {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 9px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .modal-input:focus {
+            border-color: var(--emerald);
+        }
+
+        .modal-error {
+            color: var(--danger);
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-box.centered .modal-actions {
+            justify-content: center;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+        }
+
+        .modal-btn-cancel {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .modal-btn-danger {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .modal-btn-primary {
+            background: #047857;
+            color: #ffffff;
+        }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 960px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
             }
+        }
 
-
+        @media (max-width: 640px) {
+            .navbar {
+                height: auto;
+                min-height: 60px;
+                padding: 12px 16px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .page {
+                margin: 22px auto;
+                padding: 0 14px 48px;
+            }
+            .heading h1 {
+                font-size: 23px;
+            }
             .add-product-btn {
                 width: 100%;
             }
-
-
-            .stats {
-                grid-template-columns: 1fr;
-            }
-
-
             .search-area {
+                padding: 16px;
+            }
+            .search-form {
                 flex-direction: column;
-
                 align-items: stretch;
             }
-
-
-            .search-form {
-                max-width: none;
-            }
-
-        }
-
-
-        @media (max-width: 600px) {
-
-            .navbar {
-                padding: 14px 20px;
-
-                flex-direction: column;
-
-                align-items: flex-start;
-            }
-
-
-            .nav-links {
+            .category-select, .stock-select {
+                max-width: 100%;
                 width: 100%;
             }
-
-
-            .nav-links a {
-                flex: 1;
-
-                text-align: center;
-
-                padding: 9px 8px;
-
-                font-size: 12px;
-            }
-
-
-            .page {
-                margin: 28px auto;
-
-                padding: 0 14px;
-            }
-
-
-            .heading h1 {
-                font-size: 25px;
-            }
-
-
-            .card {
-                padding: 15px;
-            }
-
-
-            .search-form {
-                flex-direction: column;
-            }
-
-
-            .search-btn,
-            .clear-btn {
+            .search-btn, .clear-btn {
                 width: 100%;
             }
-
-
             .pagination-area {
                 flex-direction: column;
-
-                align-items: stretch;
+                align-items: center;
             }
-
-
-            .pagination {
-                justify-content: center;
-            }
-
-
-            .messages {
-                top: 75px;
-
-                right: 15px;
-
-                width: calc(100% - 30px);
-            }
-
-
-            .delete-modal-content {
-                padding: 25px 20px;
-            }
-
-
             .modal-actions {
                 flex-direction: column;
             }
-
-
-            .cancel-delete,
-            .confirm-delete {
-                width: 100%;
-            }
-
         }
 
+        @media (max-width: 440px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
-
 </head>
-
-
 <body>
 
-
-<!-- =========================
-     NAVBAR
-========================= -->
-
-<nav class="navbar">
-
-    <div class="brand">
-        Advance Billing
-    </div>
-
-
-    <div class="nav-links">
-
-        <a
-            href="{% url 'distributor_dashboard' %}"
-            class="dashboard-link"
-        >
-            Dashboard
+    <!-- ================= NAVBAR ================= -->
+    <nav class="navbar">
+        <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
+            <span class="brand-badge">ABS</span>
+            <div>Advance <span>Billing</span></div>
         </a>
 
-        <a
-            href="{% url 'invoice_list' %}"
-            class="dashboard-link"
-        >
-            Invoices
-        </a>
-
-        <a
-            href="{% url 'user_logout' %}"
-            class="logout-link"
-        >
-            Logout
-        </a>
-
-    </div>
-
-</nav>
-
-
-<!-- =========================
-     SUCCESS / ERROR MESSAGES
-========================= -->
-
-{% if messages %}
-
-<div class="messages">
-
-    {% for message in messages %}
-
-        <div class="message {% if 'error' in message.tags %}error-msg{% endif %}">
-
-            <span class="message-icon">
-                {% if 'error' in message.tags %}!{% else %}✓{% endif %}
-            </span>
-
-            <span>
-                {{ message }}
-            </span>
-
-        </div>
-
-    {% endfor %}
-
-</div>
-
-{% endif %}
-
-
-
-<!-- =========================
-     MAIN
-========================= -->
-
-<main class="page">
-
-
-    <!-- =========================
-         HEADING
-    ========================= -->
-
-    <div class="heading">
-
-        <div>
-
-            <h1>
+        <div class="nav-links">
+            <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="nav-link">
+                Dashboard
+            </a>
+            <a href="{% url 'product_list' %}" class="nav-link active">
                 Products
-            </h1>
-
-            <p>
-                Manage your products, pricing, GST and inventory.
-            </p>
-
+            </a>
+            <a href="{% url 'customer_list' %}" class="nav-link">
+                Customers
+            </a>
+            <a href="{% url 'invoice_list' %}" class="nav-link">
+                Invoices
+            </a>
+            <a href="{% url 'user_logout' %}" class="logout-link">
+                Logout
+            </a>
         </div>
-
-
-        <a
-            href="{% url 'add_product' %}"
-            class="add-product-btn"
-        >
-            + Add Product
-        </a>
-
-    </div>
-
-
-
-    <!-- =========================
-         STATS
-    ========================= -->
-
-    <div class="stats">
-
-        <div class="stat-card">
-
-            <div class="stat-label">
-                Total Products
-            </div>
-
-            <div class="stat-value">
-                {{ total_products }}
-            </div>
-
-        </div>
-
-
-        <div class="stat-card">
-
-            <div class="stat-label">
-                Showing Results
-            </div>
-
-            <div class="stat-value">
-                {{ showing_products }}
-            </div>
-
-        </div>
-
-
-        <div class="stat-card">
-
-            <div class="stat-label">
-                Current Page
-            </div>
-
-            <div class="stat-value">
-
-                {% if page_obj.paginator.num_pages %}
-                    {{ page_obj.number }}
-                    /
-                    {{ page_obj.paginator.num_pages }}
-                {% else %}
-                    0 / 0
-                {% endif %}
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-
-    <!-- =========================
-         MAIN CARD
-    ========================= -->
-
-    <div class="card">
-
-
-        <!-- =========================
-             SEARCH
-        ========================= -->
-
-        <div class="search-area">
-
-            <form
-                method="GET"
-                action="{% url 'product_list' %}"
-                class="search-form"
-            >
-
-                <input
-                    type="search"
-                    name="search"
-                    class="search-input"
-                    value="{{ search_query }}"
-                    placeholder="Search by product name, category or description..."
-                    autocomplete="off"
-                >
-
-                <select name="category" class="search-input" style="max-width: 190px; flex: 0 0 auto;">
-                    <option value="">All Categories</option>
-                    {% for value, label in categories %}
-                        <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-
-
-                <button
-                    type="submit"
-                    class="search-btn"
-                >
-                    Filter
-                </button>
-
-
-                {% if search_query or category_filter %}
-
-                    <a
-                        href="{% url 'product_list' %}"
-                        class="clear-btn"
-                    >
-                        Clear
-                    </a>
-
-                {% endif %}
-
-            </form>
-
-        </div>
-
-
-
-        <!-- =========================
-             PRODUCT TABLE
-        ========================= -->
-
-        {% if products %}
-
-            <div class="table-wrapper">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-
-                            <th>
-                                #
-                            </th>
-
-                            <th>
-                                Product
-                            </th>
-
-                            <th>
-                                Category
-                            </th>
-
-                            <th>
-                                Price
-                            </th>
-
-                            <th>
-                                Stock
-                            </th>
-
-                            <th>
-                                GST
-                            </th>
-
-                            <th>
-                                Description
-                            </th>
-
-                            <th>
-                                Added On
-                            </th>
-
-                            <th>
-                                Actions
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-                        {% for product in products %}
-
-                            <tr>
-
-
-                                <!-- NUMBER -->
-
-                                <td>
-                                    {{ page_obj.start_index|add:forloop.counter0 }}
-                                </td>
-
-
-                                <!-- PRODUCT -->
-
-                                <td>
-
-                                    <div class="product-name">
-                                        {{ product.name }}
-                                    </div>
-
-                                </td>
-
-
-                                <!-- CATEGORY -->
-
-                                <td>
-
-                                    <span class="category">
-                                        {{ product.get_category_display }}
-                                    </span>
-
-                                </td>
-
-
-                                <!-- PRICE -->
-
-                                <td>
-
-                                    <span class="price">
-                                        ₹{{ product.price|floatformat:2 }}
-                                    </span>
-
-                                </td>
-
-
-                                <!-- STOCK -->
-
-                                <td>
-
-                                    {% if product.stock == 0 %}
-
-                                        <span class="stock out">
-                                            Out of Stock
-                                        </span>
-
-                                    {% elif product.stock <= 10 %}
-
-                                        <span class="stock low">
-                                            {{ product.stock }} Low
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="stock available">
-                                            {{ product.stock }} Available
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <!-- GST -->
-
-                                <td>
-
-                                    <span class="gst">
-                                        {{ product.gst_rate|floatformat:2 }}%
-                                    </span>
-
-                                </td>
-
-
-                                <!-- DESCRIPTION -->
-
-                                <td>
-
-                                    <div class="description">
-
-                                        {% if product.description %}
-
-                                            {{ product.description|truncatechars:45 }}
-
-                                        {% else %}
-
-                                            —
-
-                                        {% endif %}
-
-                                    </div>
-
-                                </td>
-
-
-                                <!-- DATE -->
-
-                                <td>
-                                    {{ product.created_at|date:"d M Y" }}
-                                </td>
-
-
-                                <!-- ACTIONS -->
-
-                                <td>
-
-                                    <div class="actions">
-
-                                        <!-- VIEW -->
-
-                                        <a
-                                            href="{% url 'product_detail' product.id %}"
-                                            class="view-btn"
-                                        >
-                                            View
-                                        </a>
-
-
-                                        <!-- EDIT -->
-
-                                        <a
-                                            href="{% url 'edit_product' product.id %}"
-                                            class="edit-btn"
-                                        >
-                                            Edit
-                                        </a>
-
-
-                                        <!-- DELETE -->
-
-                                        <button
-                                            type="button"
-                                            class="delete-btn"
-                                            onclick="openDeleteModal(
-                                                '{{ product.id }}',
-                                                '{{ product.name|escapejs }}'
-                                            )"
-                                        >
-                                            Delete
-                                        </button>
-
-
-                                        <!-- HIDDEN DELETE FORM -->
-
-                                        <form
-                                            method="POST"
-                                            action="{% url 'delete_product' product.id %}"
-                                            id="delete-form-{{ product.id }}"
-                                            style="display: none;"
-                                        >
-
-                                            {% csrf_token %}
-
-                                        </form>
-
-                                    </div>
-
-                                </td>
-
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-
-        {% else %}
-
-
-            <!-- =========================
-                 EMPTY STATE
-            ========================= -->
-
-            <div class="empty-state">
-
-                <div class="empty-icon">
-                    +
+    </nav>
+
+    <!-- ================= MESSAGES ================= -->
+    <div class="messages" id="toastContainer">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {% if 'error' in message.tags %}error-msg{% endif %}">
+                    <span class="message-icon">{% if 'error' in message.tags %}!{% else %}✓{% endif %}</span>
+                    <span>{{ message }}</span>
                 </div>
-
-
-                <h3>
-                    No Products Found
-                </h3>
-
-
-                {% if search_query %}
-
-                    <p>
-                        No products matched
-                        "<strong>{{ search_query }}</strong>".
-                    </p>
-
-
-                    <a
-                        href="{% url 'product_list' %}"
-                        class="clear-btn"
-                    >
-                        Clear Search
-                    </a>
-
-                {% else %}
-
-                    <p>
-                        You have not added any products yet.
-                    </p>
-
-
-                    <a
-                        href="{% url 'add_product' %}"
-                        class="add-product-btn"
-                    >
-                        + Add Your First Product
-                    </a>
-
-                {% endif %}
-
-            </div>
-
+            {% endfor %}
         {% endif %}
+    </div>
 
+    <!-- ================= MAIN ================= -->
+    <main class="page">
 
-
-        <!-- =========================
-             PAGINATION
-        ========================= -->
-
-        {% if page_obj.paginator.num_pages > 1 %}
-
-            <div class="pagination-area">
-
-
-                <div class="page-info">
-
-                    Showing
-
-                    <strong>
-                        {{ page_obj.start_index }}
-                    </strong>
-
-                    -
-
-                    <strong>
-                        {{ page_obj.end_index }}
-                    </strong>
-
-                    of
-
-                    <strong>
-                        {{ page_obj.paginator.count }}
-                    </strong>
-
-                    products
-
+        <div class="heading">
+            <div>
+                <div class="breadcrumb">
+                    <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}">Dashboard</a>
+                    &rsaquo; Product Management
                 </div>
+                <h1>Product Management</h1>
+                <p>Manage inventory catalog, unit pricing, GST rates, and live stock availability.</p>
+            </div>
 
+            <a href="{% url 'add_product' %}" class="add-product-btn">
+                + Add New Product
+            </a>
+        </div>
 
+        <!-- INVENTORY SUMMARY CARDS -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Total Products</div>
+                <div class="stat-value">{{ total_products }}</div>
+                <div class="stat-sub">Showing {{ showing_products }} matching</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Low Stock (&le; 10)</div>
+                <div class="stat-value warn">{{ low_stock_count }}</div>
+                <div class="stat-sub">Items needing restock</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Out of Stock</div>
+                <div class="stat-value danger">{{ out_of_stock_count }}</div>
+                <div class="stat-sub">Unavailable for invoicing</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Stock Valuation</div>
+                <div class="stat-value">Rs. {{ inventory_value|floatformat:2 }}</div>
+                <div class="stat-sub">Base catalog asset value</div>
+            </div>
+        </div>
 
-                <div class="pagination">
+        <!-- MAIN TABLE CARD -->
+        <div class="card">
 
+            <!-- SEARCH & FILTERS -->
+            <div class="search-area">
+                <form method="GET" action="{% url 'product_list' %}" class="search-form">
+                    <input
+                        type="search"
+                        name="search"
+                        class="search-input"
+                        value="{{ search_query }}"
+                        placeholder="Search by product name, category or description..."
+                        autocomplete="off"
+                    >
 
-                    <!-- PREVIOUS -->
+                    <select name="category" class="search-input category-select">
+                        <option value="">All Categories</option>
+                        {% for value, label in categories %}
+                            <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
 
-                    {% if page_obj.has_previous %}
+                    <select name="stock" class="search-input stock-select">
+                        <option value="">All Stock Levels</option>
+                        <option value="in_stock" {% if stock_filter == 'in_stock' %}selected{% endif %}>In Stock (&gt; 10)</option>
+                        <option value="low_stock" {% if stock_filter == 'low_stock' %}selected{% endif %}>Low Stock (1 - 10)</option>
+                        <option value="out_of_stock" {% if stock_filter == 'out_of_stock' %}selected{% endif %}>Out of Stock (0)</option>
+                    </select>
 
-                        <a
-                            href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ page_obj.previous_page_number }}"
-                            class="page-link"
-                        >
-                            ‹ Prev
-                        </a>
+                    <button type="submit" class="search-btn">Filter</button>
 
-                    {% else %}
-
-                        <span class="page-link disabled">
-                            ‹ Prev
-                        </span>
-
+                    {% if search_query or category_filter or stock_filter %}
+                        <a href="{% url 'product_list' %}" class="clear-btn">Clear</a>
                     {% endif %}
+                </form>
+            </div>
 
+            <!-- PRODUCT TABLE -->
+            {% if products %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Base Price</th>
+                                <th>Stock</th>
+                                <th>GST</th>
+                                <th>Added On</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                                <tr id="product-row-{{ product.id }}">
+                                    <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
 
+                                    <td>
+                                        <div class="product-name">{{ product.name }}</div>
+                                        {% if product.description %}
+                                            <div class="product-desc">{{ product.description|truncatechars:48 }}</div>
+                                        {% endif %}
+                                    </td>
 
-                    <!-- PAGE NUMBERS -->
+                                    <td>
+                                        <span class="category">{{ product.get_category_display }}</span>
+                                    </td>
 
-                    {% for num in page_obj.paginator.page_range %}
+                                    <td>
+                                        <span class="price">Rs. {{ product.price|floatformat:2 }}</span>
+                                    </td>
 
-                        {% if num == page_obj.number %}
+                                    <td id="stock-cell-{{ product.id }}">
+                                        {% if product.stock == 0 %}
+                                            <span class="stock out">Out of Stock</span>
+                                        {% elif product.stock <= 10 %}
+                                            <span class="stock low">{{ product.stock }} Low</span>
+                                        {% else %}
+                                            <span class="stock available">{{ product.stock }} Available</span>
+                                        {% endif %}
+                                    </td>
 
-                            <span class="page-link active">
-                                {{ num }}
-                            </span>
+                                    <td>
+                                        <span class="gst">{{ product.gst_rate|floatformat:2 }}%</span>
+                                    </td>
 
+                                    <td>{{ product.created_at|date:"d M Y" }}</td>
 
-                        {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                                    <td>
+                                        <div class="actions">
+                                            <a href="{% url 'product_detail' product.id %}" class="view-btn">View</a>
 
-                            <a
-                                href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ num }}"
-                                class="page-link"
-                            >
-                                {{ num }}
-                            </a>
+                                            <button
+                                                type="button"
+                                                class="stock-btn"
+                                                onclick="openStockModal('{{ product.id }}', '{{ product.name|escapejs }}', '{{ product.stock }}')"
+                                            >
+                                                Stock
+                                            </button>
 
+                                            <a href="{% url 'edit_product' product.id %}" class="edit-btn">Edit</a>
 
-                        {% elif num >= page_obj.number|add:"-1" and num <= page_obj.number|add:"1" %}
+                                            <button
+                                                type="button"
+                                                class="delete-btn"
+                                                onclick="openDeleteModal('{{ product.id }}', '{{ product.name|escapejs }}')"
+                                            >
+                                                Delete
+                                            </button>
 
-                            <a
-                                href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ num }}"
-                                class="page-link"
-                            >
-                                {{ num }}
-                            </a>
+                                            <form
+                                                method="POST"
+                                                action="{% url 'delete_product' product.id %}"
+                                                id="delete-form-{{ product.id }}"
+                                                style="display: none;"
+                                            >
+                                                {% csrf_token %}
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">📦</div>
+                    <h3>No Products Found</h3>
+                    <p>
+                        {% if search_query or category_filter or stock_filter %}
+                            No products match your current search or filter criteria.
+                        {% else %}
+                            Your inventory catalog is currently empty. Add your first product to get started.
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'add_product' %}" class="add-product-btn">+ Add New Product</a>
+                </div>
+            {% endif %}
 
+            <!-- PAGINATION -->
+            {% if page_obj.paginator.num_pages > 1 %}
+                <div class="pagination-area">
+                    <div class="page-info">
+                        Showing <strong>{{ page_obj.start_index }}</strong> - <strong>{{ page_obj.end_index }}</strong>
+                        of <strong>{{ page_obj.paginator.count }}</strong> products
+                    </div>
 
-                        {% elif num == 2 and page_obj.number > 4 %}
-
-                            <span class="dots">
-                                ...
-                            </span>
-
-
-                        {% elif num == page_obj.paginator.num_pages|add:"-1" and page_obj.number < page_obj.paginator.num_pages|add:"-3" %}
-
-                            <span class="dots">
-                                ...
-                            </span>
-
+                    <div class="pagination">
+                        {% if page_obj.has_previous %}
+                            <a href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&stock={{ stock_filter|urlencode }}&page={{ page_obj.previous_page_number }}" class="page-link">&lsaquo; Prev</a>
+                        {% else %}
+                            <span class="page-link disabled">&lsaquo; Prev</span>
                         {% endif %}
 
-                    {% endfor %}
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if num == page_obj.number %}
+                                <span class="page-link active">{{ num }}</span>
+                            {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                                <a href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&stock={{ stock_filter|urlencode }}&page={{ num }}" class="page-link">{{ num }}</a>
+                            {% elif num >= page_obj.number|add:"-1" and num <= page_obj.number|add:"1" %}
+                                <a href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&stock={{ stock_filter|urlencode }}&page={{ num }}" class="page-link">{{ num }}</a>
+                            {% elif num == 2 and page_obj.number > 4 %}
+                                <span class="dots">...</span>
+                            {% elif num == page_obj.paginator.num_pages|add:"-1" and page_obj.number < page_obj.paginator.num_pages|add:"-3" %}
+                                <span class="dots">...</span>
+                            {% endif %}
+                        {% endfor %}
 
-
-
-                    <!-- NEXT -->
-
-                    {% if page_obj.has_next %}
-
-                        <a
-                            href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&page={{ page_obj.next_page_number }}"
-                            class="page-link"
-                        >
-                            Next ›
-                        </a>
-
-                    {% else %}
-
-                        <span class="page-link disabled">
-                            Next ›
-                        </span>
-
-                    {% endif %}
-
+                        {% if page_obj.has_next %}
+                            <a href="?search={{ search_query|urlencode }}&category={{ category_filter|urlencode }}&stock={{ stock_filter|urlencode }}&page={{ page_obj.next_page_number }}" class="page-link">Next &rsaquo;</a>
+                        {% else %}
+                            <span class="page-link disabled">Next &rsaquo;</span>
+                        {% endif %}
+                    </div>
                 </div>
+            {% endif %}
 
+        </div>
+    </main>
+
+    <!-- ================= QUICK STOCK MODAL ================= -->
+    <div class="modal-backdrop" id="stockModal">
+        <div class="modal-box">
+            <h3>Quick Stock Update</h3>
+            <p id="stockModalDesc">Adjust available stock quantity for this product.</p>
+
+            <div class="modal-input-group">
+                <label for="quickStockInput">New Stock Quantity</label>
+                <input type="number" id="quickStockInput" class="modal-input" min="0" step="1" inputmode="numeric">
             </div>
 
-        {% endif %}
+            <div class="modal-error" id="stockModalError"></div>
 
+            <div class="modal-actions">
+                <button type="button" class="modal-btn modal-btn-cancel" onclick="closeStockModal()">Cancel</button>
+                <button type="button" class="modal-btn modal-btn-primary" id="saveStockBtn" onclick="submitQuickStock()">Save Stock</button>
+            </div>
+        </div>
     </div>
 
-</main>
-
-
-
-<!-- =========================
-     DELETE CONFIRMATION MODAL
-========================= -->
-
-<div
-    id="deleteModal"
-    class="delete-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="deleteTitle"
->
-
-    <div class="delete-modal-content">
-
-
-        <div class="delete-icon">
-            !
+    <!-- ================= DELETE CONFIRMATION MODAL ================= -->
+    <div class="modal-backdrop" id="deleteModal">
+        <div class="modal-box centered">
+            <div class="delete-icon">!</div>
+            <h3>Delete Product?</h3>
+            <p id="deleteModalText">Are you sure you want to delete this product? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn modal-btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+                <button type="button" class="modal-btn modal-btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+            </div>
         </div>
-
-
-        <h2 id="deleteTitle">
-            Delete Product?
-        </h2>
-
-
-        <p>
-            Are you sure you want to delete
-            <strong id="deleteProductName"></strong>?
-        </p>
-
-
-        <p class="warning-text">
-            This action cannot be undone.
-        </p>
-
-
-        <div class="modal-actions">
-
-            <button
-                type="button"
-                class="cancel-delete"
-                onclick="closeDeleteModal()"
-            >
-                Cancel
-            </button>
-
-
-            <button
-                type="button"
-                class="confirm-delete"
-                onclick="confirmDelete()"
-            >
-                Yes, Delete
-            </button>
-
-        </div>
-
     </div>
 
-</div>
+    <script>
+        let deleteTargetId = null;
+        let stockTargetId = null;
 
-
-
-<!-- =========================
-     JAVASCRIPT
-========================= -->
-
-<script>
-
-    let selectedProductId = null;
-
-
-    /* =========================
-       OPEN MODAL
-    ========================= */
-
-    function openDeleteModal(productId, productName) {
-
-        selectedProductId = productId;
-
-
-        document.getElementById(
-            "deleteProductName"
-        ).textContent = productName;
-
-
-        document.getElementById(
-            "deleteModal"
-        ).classList.add("show");
-
-
-        document.body.style.overflow = "hidden";
-
-    }
-
-
-    /* =========================
-       CLOSE MODAL
-    ========================= */
-
-    function closeDeleteModal() {
-
-        selectedProductId = null;
-
-
-        document.getElementById(
-            "deleteModal"
-        ).classList.remove("show");
-
-
-        document.body.style.overflow = "";
-
-    }
-
-
-    /* =========================
-       CONFIRM DELETE
-    ========================= */
-
-    function confirmDelete() {
-
-        if (!selectedProductId) {
-            return;
+        function openDeleteModal(id, name) {
+            deleteTargetId = id;
+            document.getElementById("deleteModalText").textContent =
+                `Are you sure you want to delete "${name}"? Products linked to invoices cannot be deleted.`;
+            document.getElementById("deleteModal").classList.add("show");
         }
 
-
-        const form = document.getElementById(
-            "delete-form-" + selectedProductId
-        );
-
-
-        if (form) {
-
-            form.submit();
-
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById("deleteModal").classList.remove("show");
         }
 
-    }
+        function confirmDelete() {
+            if (deleteTargetId) {
+                document.getElementById("delete-form-" + deleteTargetId).submit();
+            }
+        }
 
+        function openStockModal(id, name, currentStock) {
+            stockTargetId = id;
+            document.getElementById("stockModalDesc").textContent = `Update inventory count for "${name}".`;
+            const input = document.getElementById("quickStockInput");
+            input.value = currentStock;
+            document.getElementById("stockModalError").style.display = "none";
+            document.getElementById("stockModal").classList.add("show");
+            input.focus();
+        }
 
-    /* =========================
-       CLICK OUTSIDE MODAL
-    ========================= */
+        function closeStockModal() {
+            stockTargetId = null;
+            document.getElementById("stockModal").classList.remove("show");
+        }
 
-    document
-        .getElementById("deleteModal")
-        .addEventListener(
-            "click",
-            function(event) {
+        function showToast(msg, isError = false) {
+            const container = document.getElementById("toastContainer");
+            const div = document.createElement("div");
+            div.className = `message ${isError ? "error-msg" : ""}`;
+            div.innerHTML = `<span class="message-icon">${isError ? "!" : "✓"}</span><span></span>`;
+            div.querySelector("span:last-child").textContent = msg;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 4500);
+        }
 
-                if (event.target === this) {
+        async function submitQuickStock() {
+            if (!stockTargetId) return;
+            const input = document.getElementById("quickStockInput");
+            const errEl = document.getElementById("stockModalError");
+            const btn = document.getElementById("saveStockBtn");
+            const val = input.value.trim();
 
-                    closeDeleteModal();
+            if (!/^\d+$/.test(val)) {
+                errEl.textContent = "Stock must be a whole number (0 or greater).";
+                errEl.style.display = "block";
+                return;
+            }
 
+            btn.disabled = true;
+            btn.textContent = "Saving...";
+
+            try {
+                const res = await fetch(`/api/products/${stockTargetId}/`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ stock: Number(val) }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const updated = data.data;
+                    const cell = document.getElementById(`stock-cell-${updated.id}`);
+                    if (cell) {
+                        if (updated.stock === 0) {
+                            cell.innerHTML = `<span class="stock out">Out of Stock</span>`;
+                        } else if (updated.stock <= 10) {
+                            cell.innerHTML = `<span class="stock low">${updated.stock} Low</span>`;
+                        } else {
+                            cell.innerHTML = `<span class="stock available">${updated.stock} Available</span>`;
+                        }
+                    }
+                    // Update button onclick attribute with new stock value
+                    const rowBtn = document.querySelector(`#product-row-${updated.id} .stock-btn`);
+                    if (rowBtn) {
+                        rowBtn.setAttribute("onclick", `openStockModal('${updated.id}', '${updated.name.replace(/'/g, "\\'")}', '${updated.stock}')`);
+                    }
+                    closeStockModal();
+                    showToast(`Updated stock for "${updated.name}" to ${updated.stock} units.`);
+                } else {
+                    errEl.textContent = (data.errors && data.errors.stock) || data.message || "Failed to update stock.";
+                    errEl.style.display = "block";
                 }
-
+            } catch (e) {
+                errEl.textContent = "Network error while updating stock.";
+                errEl.style.display = "block";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Stock";
             }
-        );
-
-
-    /* =========================
-       ESC KEY
-    ========================= */
-
-    document.addEventListener(
-        "keydown",
-        function(event) {
-
-            if (
-                event.key === "Escape" &&
-                selectedProductId
-            ) {
-
-                closeDeleteModal();
-
-            }
-
         }
-    );
 
-
-    /* =========================
-       AUTO HIDE MESSAGE
-    ========================= */
-
-    setTimeout(
-        function() {
-
-            const messages =
-                document.querySelector(".messages");
-
-            if (messages) {
-
-                messages.style.transition =
-                    "opacity .4s ease";
-
-                messages.style.opacity = "0";
-
-
-                setTimeout(
-                    function() {
-
-                        messages.remove();
-
-                    },
-                    400
-                );
-
-            }
-
-        },
-        4000
-    );
-
-</script>
-
+        // Auto-hide Django flash toasts
+        setTimeout(() => {
+            document.querySelectorAll("#toastContainer .message").forEach((el) => {
+                el.style.opacity = "0";
+                el.style.transition = "opacity 0.3s";
+                setTimeout(() => el.remove(), 300);
+            });
+        }, 5000);
+    </script>
 
 </body>
-
 </html>

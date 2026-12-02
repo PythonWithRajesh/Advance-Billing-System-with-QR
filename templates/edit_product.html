@@ -1,138 +1,352 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Edit Product | Advance Billing System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit {{ product.name }} | Advance Billing</title>
 
     <style>
+        :root {
+            --forest: #022c22;
+            --emerald-dark: #064e3b;
+            --emerald: #047857;
+            --emerald-bright: #10b981;
+            --emerald-soft: #ecfdf5;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #dbe5e1;
+            --bg-page: #f3f7f5;
+            --danger: #dc2626;
+        }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
 
         body {
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
-            background: #f5f7fb;
-            color: #1f2937;
+            min-height: 100vh;
+            background: var(--bg-page);
+            color: var(--text-main);
         }
 
-        /* =========================
-           NAVBAR
-        ========================= */
-
+        /* ================= NAVBAR ================= */
         .navbar {
-            background: #111827;
-            color: white;
-
-            padding: 18px 7%;
-
+            min-height: 68px;
+            background: var(--forest);
             display: flex;
             align-items: center;
             justify-content: space-between;
-
-            gap: 20px;
+            padding: 0 5%;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(2, 44, 34, 0.18);
         }
 
         .brand {
-            font-size: 21px;
-            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+
+        .brand-badge {
+            width: 40px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
+        .brand div span {
+            color: #34d399;
         }
 
         .nav-right {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
         }
 
         .nav-link {
-            color: white;
+            color: #d1fae5;
             text-decoration: none;
-
-            padding: 9px 15px;
-
-            border-radius: 8px;
-
-            font-size: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
         }
 
         .nav-link:hover {
-            background: #1f2937;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
         }
 
-        .logout {
+        .logout-btn {
             background: #dc2626;
+            color: #ffffff;
+            padding: 8px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
         }
 
-        .logout:hover {
-            background: #b91c1c;
+        /* ================= MAIN ================= */
+        .main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
         }
 
-        /* =========================
-           MAIN
-        ========================= */
-
-        .container {
-            width: 92%;
-            max-width: 900px;
-
-            margin: 45px auto;
+        .page-topbar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
         }
 
-        .page-header {
-            margin-bottom: 25px;
+        .breadcrumb {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
         }
 
-        .page-header h1 {
-            font-size: 30px;
-            margin-bottom: 8px;
+        .breadcrumb a {
+            color: var(--emerald);
+            font-weight: 600;
+            text-decoration: none;
         }
 
-        .page-header p {
-            color: #6b7280;
+        .page-heading h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--forest);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .page-heading p {
+            color: var(--text-muted);
             font-size: 14px;
         }
 
-        /* =========================
-           CARD
-        ========================= */
-
-        .card {
-            background: white;
-
-            border-radius: 16px;
-
-            padding: 32px;
-
-            box-shadow:
-                0 8px 30px rgba(15, 23, 42, 0.08);
-
-            border: 1px solid #e5e7eb;
+        .btn-outline-sm {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            background: #ffffff;
+            color: var(--emerald-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
         }
 
-        /* =========================
-           FORM
-        ========================= */
+        .btn-outline-sm:hover {
+            border-color: var(--emerald);
+            background: var(--emerald-soft);
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 0.9fr 1.45fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .layout-grid > div {
+            min-width: 0;
+        }
+
+        /* LEFT PREVIEW */
+        .side-panel {
+            background: linear-gradient(155deg, #022c22 0%, #064e3b 65%, #047857 100%);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 50px rgba(2, 44, 34, 0.22);
+        }
+
+        .side-pill {
+            display: inline-flex;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #a7f3d0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+        }
+
+        .side-panel h2 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .side-panel > p {
+            font-size: 13px;
+            color: #d1fae5;
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .preview-card {
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .preview-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #6ee7b7;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .preview-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .preview-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: #ffffff;
+            word-break: break-word;
+        }
+
+        .preview-cat {
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #ecfdf5;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .preview-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            color: #d1fae5;
+            border-top: 1px dashed rgba(255, 255, 255, 0.2);
+            padding-top: 10px;
+        }
+
+        .preview-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .preview-row.total {
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 7px;
+            margin-top: 3px;
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .meta-box {
+            background: rgba(2, 44, 34, 0.55);
+            border: 1px dashed rgba(167, 243, 208, 0.4);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 11px;
+            color: #d1fae5;
+            line-height: 1.6;
+        }
+
+        /* RIGHT FORM CARD */
+        .form-card {
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 50px rgba(2, 44, 34, 0.08);
+            overflow: hidden;
+        }
+
+        .form-card-header {
+            padding: 24px 32px;
+            border-bottom: 1px solid #e6efeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #fbfdfc;
+        }
+
+        .form-card-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--forest);
+            margin-bottom: 3px;
+        }
+
+        .form-card-header p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .id-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .form-card-body {
+            padding: 30px 32px;
+        }
+
+        .alert {
+            padding: 13px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
 
         .form-grid {
             display: grid;
-
-            grid-template-columns:
-                repeat(2, minmax(0, 1fr));
-
-            gap: 22px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
         }
 
         .form-group {
@@ -140,631 +354,478 @@
             flex-direction: column;
         }
 
-        .full-width {
+        .form-group.full-width {
             grid-column: 1 / -1;
         }
 
-        label {
-            font-size: 14px;
-            font-weight: 600;
-
-            margin-bottom: 8px;
-
+        .form-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
             color: #374151;
+            margin-bottom: 6px;
         }
 
-        input,
-        select,
-        textarea {
+        .req {
+            color: var(--danger);
+            margin-left: 2px;
+        }
+
+        .hint {
+            font-size: 11px;
+            font-weight: 400;
+            color: #94a3b8;
+        }
+
+        .form-control {
             width: 100%;
-
-            padding: 12px 14px;
-
-            border: 1px solid #d1d5db;
-
-            border-radius: 9px;
-
+            padding: 11px 14px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            background: #f8fafc;
+            color: var(--text-main);
             font-size: 14px;
-
             outline: none;
-
-            background: white;
-
-            transition: 0.2s;
+            transition: all 0.2s ease;
         }
 
-        input:focus,
-        select:focus,
-        textarea:focus {
-            border-color: #2563eb;
-
-            box-shadow:
-                0 0 0 3px rgba(37, 99, 235, 0.10);
+        select.form-control {
+            height: 44px;
         }
 
-        textarea {
-            min-height: 130px;
-
+        textarea.form-control {
+            min-height: 105px;
             resize: vertical;
         }
 
-        .error {
-            color: #dc2626;
-
-            font-size: 12px;
-
-            margin-top: 6px;
+        .form-control:focus {
+            background: #ffffff;
+            border-color: var(--emerald);
+            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
         }
 
-        .input-error {
-            border-color: #dc2626;
+        .form-control.invalid {
+            border-color: var(--danger);
+            background: #fffafa;
         }
 
-        /* =========================
-           BUTTONS
-        ========================= */
+        .form-control.valid {
+            border-color: var(--emerald-bright);
+            background: #ffffff;
+        }
+
+        .field-error, .error {
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 5px;
+            min-height: 15px;
+        }
 
         .actions {
-            display: flex;
-
-            justify-content: flex-end;
-
-            gap: 12px;
-
-            margin-top: 30px;
-
+            margin-top: 24px;
             padding-top: 22px;
-
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid #e6efeb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
         }
 
         .btn {
             border: none;
-
-            text-decoration: none;
-
+            padding: 12px 22px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
-
-            padding: 12px 20px;
-
-            border-radius: 9px;
-
-            font-size: 14px;
-
-            font-weight: 600;
-
-            transition: 0.2s;
-        }
-
-        .btn-primary {
-            background: #2563eb;
-
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #1d4ed8;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .btn-secondary {
-            background: #e5e7eb;
-
-            color: #374151;
+            background: #e8efec;
+            color: #1f4d43;
         }
 
-        .btn-secondary:hover {
-            background: #d1d5db;
+        .btn-primary {
+            background: linear-gradient(135deg, #047857, #059669);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(4, 120, 87, 0.24);
         }
 
-        /* =========================
-           ALERT
-        ========================= */
-
-        .alert {
-            padding: 14px 16px;
-
-            border-radius: 10px;
-
-            margin-bottom: 22px;
-
-            font-size: 14px;
-
-            background: #fef2f2;
-
-            color: #991b1b;
-
-            border: 1px solid #fecaca;
+        @media (max-width: 920px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
-        /* =========================
-           RESPONSIVE
-        ========================= */
-
-        @media (max-width: 700px) {
-
+        @media (max-width: 640px) {
             .navbar {
-                padding: 16px 5%;
-
-                flex-direction: column;
-
-                align-items: flex-start;
+                height: auto;
+                min-height: 60px;
+                padding: 12px 16px;
+                flex-wrap: wrap;
+                gap: 10px;
             }
-
-            .nav-right {
-                width: 100%;
+            .nav-link.hide-mobile {
+                display: none;
             }
-
-            .container {
-                width: 94%;
-
-                margin: 30px auto;
+            .main {
+                padding: 24px 14px 48px;
             }
-
-            .card {
-                padding: 22px;
+            .page-heading h1 {
+                font-size: 23px;
             }
-
+            .side-panel, .form-card-header, .form-card-body {
+                padding: 22px 18px;
+            }
             .form-grid {
                 grid-template-columns: 1fr;
             }
-
-            .full-width {
+            .form-group.full-width {
                 grid-column: auto;
             }
-
             .actions {
-                flex-direction: column;
+                flex-direction: column-reverse;
             }
-
             .btn {
                 width: 100%;
-
-                text-align: center;
             }
-
         }
-
     </style>
-
 </head>
-
 <body>
 
-<!-- =========================
-     NAVBAR
-========================= -->
-
-<nav class="navbar">
-
-    <div class="brand">
-        Advance Billing System
-    </div>
-
-    <div class="nav-right">
-
-        <a
-            href="{% url 'distributor_dashboard' %}"
-            class="nav-link"
-        >
-            Dashboard
+    <nav class="navbar">
+        <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
+            <span class="brand-badge">ABS</span>
+            <div>Advance <span>Billing</span></div>
         </a>
 
-        <a
-            href="{% url 'product_list' %}"
-            class="nav-link"
-        >
-            Products
-        </a>
+        <div class="nav-right">
+            <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="nav-link">
+                Dashboard
+            </a>
+            <a href="{% url 'product_list' %}" class="nav-link hide-mobile">
+                Products
+            </a>
+            <a href="{% url 'user_logout' %}" class="logout-btn">
+                Logout
+            </a>
+        </div>
+    </nav>
 
-        <a
-            href="{% url 'user_logout' %}"
-            class="nav-link logout"
-        >
-            Logout
-        </a>
+    <main class="main">
+        <div class="page-topbar">
+            <div class="page-heading">
+                <div class="breadcrumb">
+                    <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}">Dashboard</a>
+                    &rsaquo; <a href="{% url 'product_list' %}">Products</a>
+                    &rsaquo; Edit Product
+                </div>
+                <h1>Edit Product</h1>
+                <p>Update product details, pricing, stock availability, and GST percentage.</p>
+            </div>
 
-    </div>
-
-</nav>
-
-
-<!-- =========================
-     MAIN
-========================= -->
-
-<main class="container">
-
-    <div class="page-header">
-
-        <h1>
-            Edit Product
-        </h1>
-
-        <p>
-            Update product information and inventory details.
-        </p>
-
-    </div>
-
-
-    <!-- =========================
-         SERVER ERROR ALERT
-    ========================= -->
-
-    {% if errors %}
-
-        <div class="alert">
-            Please correct the highlighted fields and try again.
+            <a href="{% url 'product_detail' product.id %}" class="btn-outline-sm">
+                View Product Sheet &rarr;
+            </a>
         </div>
 
-    {% endif %}
+        <div class="layout-grid">
+            <!-- LEFT LIVE PREVIEW -->
+            <div>
+                <div class="side-panel">
+                    <div class="side-pill">PRODUCT UPDATE</div>
+                    <h2>Live Pricing &amp; GST Preview</h2>
+                    <p>Review updated unit pricing and stock status before saving changes to inventory.</p>
 
+                    <div class="preview-card">
+                        <div class="preview-label">Updated Product Summary</div>
+                        <div class="preview-top">
+                            <div class="preview-name" id="previewName">{{ form_name|default:product.name }}</div>
+                            <span class="preview-cat" id="previewCategory">{{ form_category|default:product.category }}</span>
+                        </div>
+                        <div class="preview-rows">
+                            <div class="preview-row">
+                                <span>Stock Status:</span>
+                                <strong id="previewStock">{{ form_stock|default:product.stock }} Units</strong>
+                            </div>
+                            <div class="preview-row">
+                                <span>Base Price:</span>
+                                <strong id="previewPrice">Rs. {{ form_price|default:product.price }}</strong>
+                            </div>
+                            <div class="preview-row">
+                                <span>GST (<span id="previewGstRate">{{ form_gst_rate|default:product.gst_rate }}</span>%):</span>
+                                <strong id="previewGstAmt">Rs. 0.00</strong>
+                            </div>
+                            <div class="preview-row total">
+                                <span>Total Unit Price:</span>
+                                <span id="previewTotal">Rs. 0.00</span>
+                            </div>
+                        </div>
+                    </div>
 
-    <!-- =========================
-         FORM CARD
-    ========================= -->
-
-    <div class="card">
-
-        <form
-            method="POST"
-            id="editProductForm"
-            novalidate
-        >
-
-            {% csrf_token %}
-
-            <div class="form-grid">
-
-                <!-- PRODUCT NAME -->
-
-                <div class="form-group">
-
-                    <label for="name">
-                        Product Name
-                    </label>
-
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value="{{ form_name|default:product.name }}"
-                        placeholder="Enter product name"
-                        maxlength="150"
-                    >
-
-                    {% if errors.name %}
-                        <span class="error">
-                            {{ errors.name }}
-                        </span>
-                    {% endif %}
-
+                    <div class="meta-box">
+                        <div><strong>Product ID:</strong> #{{ product.id }}</div>
+                        <div><strong>Created:</strong> {{ product.created_at|date:"d M Y, h:i A" }}</div>
+                        <div><strong>Last Updated:</strong> {{ product.updated_at|date:"d M Y, h:i A" }}</div>
+                    </div>
                 </div>
-
-
-                <!-- CATEGORY -->
-
-                <div class="form-group">
-
-                    <label for="category">
-                        Category
-                    </label>
-
-                    <select
-                        id="category"
-                        name="category"
-                    >
-
-                        <option value="">
-                            Select category
-                        </option>
-
-                        {% for value, label in categories %}
-
-                            <option
-                                value="{{ value }}"
-                                {% if form_category|default:product.category == value %}
-                                    selected
-                                {% endif %}
-                            >
-                                {{ label }}
-                            </option>
-
-                        {% endfor %}
-
-                    </select>
-
-                    {% if errors.category %}
-                        <span class="error">
-                            {{ errors.category }}
-                        </span>
-                    {% endif %}
-
-                </div>
-
-
-                <!-- PRICE -->
-
-                <div class="form-group">
-
-                    <label for="price">
-                        Price (₹)
-                    </label>
-
-                    <input
-                        type="number"
-                        id="price"
-                        name="price"
-                        value="{{ form_price|default:product.price }}"
-                        placeholder="Enter price"
-                        min="0.01"
-                        step="0.01"
-                    >
-
-                    {% if errors.price %}
-                        <span class="error">
-                            {{ errors.price }}
-                        </span>
-                    {% endif %}
-
-                </div>
-
-
-                <!-- STOCK -->
-
-                <div class="form-group">
-
-                    <label for="stock">
-                        Stock Quantity
-                    </label>
-
-                    <input
-                        type="number"
-                        id="stock"
-                        name="stock"
-                        value="{{ form_stock|default:product.stock }}"
-                        placeholder="Enter stock quantity"
-                        min="0"
-                        step="1"
-                    >
-
-                    {% if errors.stock %}
-                        <span class="error">
-                            {{ errors.stock }}
-                        </span>
-                    {% endif %}
-
-                </div>
-
-
-                <!-- GST -->
-
-                <div class="form-group">
-
-                    <label for="gst_rate">
-                        GST Rate (%)
-                    </label>
-
-                    <input
-                        type="number"
-                        id="gst_rate"
-                        name="gst_rate"
-                        value="{{ form_gst_rate|default:product.gst_rate }}"
-                        placeholder="Enter GST rate"
-                        min="0"
-                        max="100"
-                        step="0.01"
-                    >
-
-                    {% if errors.gst_rate %}
-                        <span class="error">
-                            {{ errors.gst_rate }}
-                        </span>
-                    {% endif %}
-
-                </div>
-
-
-                <!-- DESCRIPTION -->
-
-                <div class="form-group full-width">
-
-                    <label for="description">
-                        Description
-                    </label>
-
-                    <textarea
-                        id="description"
-                        name="description"
-                        placeholder="Enter product description"
-                    >{{ form_description|default:product.description }}</textarea>
-
-                </div>
-
             </div>
 
+            <!-- RIGHT EDIT FORM -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <div>
+                        <h2>Product Information</h2>
+                        <p>Fields marked with <span class="req">*</span> are required.</p>
+                    </div>
+                    <span class="id-pill">ID #{{ product.id }}</span>
+                </div>
 
-            <!-- =========================
-                 ACTIONS
-            ========================= -->
+                <div class="form-card-body">
+                    {% if errors %}
+                        <div class="alert alert-error">
+                            Please correct the highlighted fields and try again.
+                        </div>
+                    {% endif %}
 
-            <div class="actions">
+                    <form method="POST" id="editProductForm" novalidate>
+                        {% csrf_token %}
 
-                <a
-                    href="{% url 'product_list' %}"
-                    class="btn btn-secondary"
-                >
-                    Cancel
-                </a>
+                        <div class="form-grid">
+                            <!-- PRODUCT NAME -->
+                            <div class="form-group">
+                                <label for="name">
+                                    <span>Product Name<span class="req">*</span></span>
+                                    <span class="hint">Min 2 characters</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="name"
+                                    name="name"
+                                    value="{{ form_name|default:product.name }}"
+                                    placeholder="Enter product name"
+                                    maxlength="150"
+                                    class="form-control {% if errors.name %}invalid{% endif %}"
+                                >
+                                <div class="field-error" id="error-name">{% if errors.name %}{{ errors.name }}{% endif %}</div>
+                            </div>
 
-                <button
-                    type="submit"
-                    class="btn btn-primary"
-                >
-                    Update Product
-                </button>
+                            <!-- CATEGORY -->
+                            <div class="form-group">
+                                <label for="category">
+                                    <span>Category<span class="req">*</span></span>
+                                    <span class="hint">Product group</span>
+                                </label>
+                                <select
+                                    id="category"
+                                    name="category"
+                                    class="form-control {% if errors.category %}invalid{% endif %}"
+                                >
+                                    <option value="">Select Category</option>
+                                    {% for value, label in categories %}
+                                        <option value="{{ value }}" {% if form_category %}{% if form_category == value %}selected{% endif %}{% else %}{% if product.category == value %}selected{% endif %}{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="field-error" id="error-category">{% if errors.category %}{{ errors.category }}{% endif %}</div>
+                            </div>
 
+                            <!-- PRICE -->
+                            <div class="form-group">
+                                <label for="price">
+                                    <span>Price (Rs.)<span class="req">*</span></span>
+                                    <span class="hint">Greater than 0</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="price"
+                                    name="price"
+                                    value="{{ form_price|default:product.price }}"
+                                    placeholder="Enter price"
+                                    step="0.01"
+                                    class="form-control {% if errors.price %}invalid{% endif %}"
+                                >
+                                <div class="field-error" id="error-price">{% if errors.price %}{{ errors.price }}{% endif %}</div>
+                            </div>
+
+                            <!-- STOCK -->
+                            <div class="form-group">
+                                <label for="stock">
+                                    <span>Stock Quantity<span class="req">*</span></span>
+                                    <span class="hint">Whole number &ge; 0</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="stock"
+                                    name="stock"
+                                    value="{{ form_stock|default:product.stock }}"
+                                    placeholder="Enter stock quantity"
+                                    step="1"
+                                    inputmode="numeric"
+                                    class="form-control {% if errors.stock %}invalid{% endif %}"
+                                >
+                                <div class="field-error" id="error-stock">{% if errors.stock %}{{ errors.stock }}{% endif %}</div>
+                            </div>
+
+                            <!-- GST -->
+                            <div class="form-group">
+                                <label for="gst_rate">
+                                    <span>GST Rate (%)<span class="req">*</span></span>
+                                    <span class="hint">0% to 100%</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="gst_rate"
+                                    name="gst_rate"
+                                    value="{{ form_gst_rate|default:product.gst_rate }}"
+                                    placeholder="Enter GST rate"
+                                    step="0.01"
+                                    class="form-control {% if errors.gst_rate %}invalid{% endif %}"
+                                >
+                                <div class="field-error" id="error-gst_rate">{% if errors.gst_rate %}{{ errors.gst_rate }}{% endif %}</div>
+                            </div>
+
+                            <!-- DESCRIPTION -->
+                            <div class="form-group full-width">
+                                <label for="description">
+                                    <span>Description</span>
+                                    <span class="hint">Optional</span>
+                                </label>
+                                <textarea
+                                    id="description"
+                                    name="description"
+                                    placeholder="Enter product description"
+                                    class="form-control"
+                                >{{ form_description|default:product.description }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <a href="{% url 'product_list' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Update Product</button>
+                        </div>
+                    </form>
+                </div>
             </div>
+        </div>
+    </main>
 
-        </form>
+    <script>
+        const form = document.getElementById("editProductForm");
+        const inputs = {
+            name: document.getElementById("name"),
+            category: document.getElementById("category"),
+            price: document.getElementById("price"),
+            stock: document.getElementById("stock"),
+            gst_rate: document.getElementById("gst_rate"),
+            description: document.getElementById("description"),
+        };
 
-    </div>
+        const previewName = document.getElementById("previewName");
+        const previewCategory = document.getElementById("previewCategory");
+        const previewStock = document.getElementById("previewStock");
+        const previewPrice = document.getElementById("previewPrice");
+        const previewGstRate = document.getElementById("previewGstRate");
+        const previewGstAmt = document.getElementById("previewGstAmt");
+        const previewTotal = document.getElementById("previewTotal");
 
-</main>
+        const validators = {
+            name(val) {
+                if (!val) return "Product name is required.";
+                if (val.length < 2) return "Product name must contain at least 2 characters.";
+                return "";
+            },
+            category(val) {
+                if (!val) return "Please select a category.";
+                return "";
+            },
+            price(val) {
+                if (val === "") return "Price is required.";
+                const num = Number(val);
+                if (!Number.isFinite(num) || num <= 0) return "Price must be greater than 0.";
+                return "";
+            },
+            stock(val) {
+                if (val === "") return "Stock quantity is required.";
+                if (!/^\d+$/.test(val)) return "Stock must be a whole number and cannot be negative.";
+                return "";
+            },
+            gst_rate(val) {
+                if (val === "") return "GST rate is required.";
+                const num = Number(val);
+                if (!Number.isFinite(num) || num < 0 || num > 100) return "GST rate must be between 0% and 100%.";
+                return "";
+            },
+        };
 
+        function validateField(key) {
+            if (!validators[key]) return true;
+            const input = inputs[key];
+            const errEl = document.getElementById("error-" + key);
+            const msg = validators[key](input.value.trim());
+            if (msg) {
+                input.classList.remove("valid");
+                input.classList.add("invalid");
+                if (errEl) errEl.textContent = msg;
+                return false;
+            }
+            input.classList.remove("invalid");
+            input.classList.add("valid");
+            if (errEl) errEl.textContent = "";
+            return true;
+        }
 
-<!-- =========================
-     JAVASCRIPT VALIDATION
-========================= -->
+        function updateLivePreview() {
+            const nameVal = inputs.name.value.trim();
+            const catVal = inputs.category.value;
+            const priceVal = Number(inputs.price.value);
+            const stockVal = inputs.stock.value.trim();
+            const gstVal = Number(inputs.gst_rate.value);
 
-<script>
+            previewName.textContent = nameVal || "Product Name";
+            previewCategory.textContent = catVal || "Category";
+            previewStock.textContent = /^\d+$/.test(stockVal)
+                ? (Number(stockVal) === 0 ? "0 Units (Out of Stock)" : `${stockVal} Units`)
+                : "0 Units";
 
-document
-    .getElementById("editProductForm")
-    .addEventListener("submit", function(event) {
+            const base = Number.isFinite(priceVal) && priceVal > 0 ? priceVal : 0;
+            const gstRate = Number.isFinite(gstVal) && gstVal >= 0 && gstVal <= 100 ? gstVal : 0;
+            const gstAmt = (base * gstRate) / 100;
+            const total = base + gstAmt;
 
-        let valid = true;
+            previewPrice.textContent = `Rs. ${base.toFixed(2)}`;
+            previewGstRate.textContent = gstRate.toFixed(2);
+            previewGstAmt.textContent = `Rs. ${gstAmt.toFixed(2)}`;
+            previewTotal.textContent = `Rs. ${total.toFixed(2)}`;
+        }
 
-        const name =
-            document.getElementById("name");
-
-        const category =
-            document.getElementById("category");
-
-        const price =
-            document.getElementById("price");
-
-        const stock =
-            document.getElementById("stock");
-
-        const gst =
-            document.getElementById("gst_rate");
-
-
-        // Remove previous frontend errors
-
-        document
-            .querySelectorAll(".frontend-error")
-            .forEach(function(element) {
-                element.remove();
+        Object.keys(inputs).forEach((key) => {
+            const evt = key === "category" ? "change" : "input";
+            inputs[key].addEventListener(evt, () => {
+                if (validators[key]) validateField(key);
+                updateLivePreview();
             });
+        });
 
+        form.addEventListener("submit", function (event) {
+            let ok = true;
+            Object.keys(validators).forEach((key) => {
+                if (!validateField(key)) ok = false;
+            });
+            if (!ok) {
+                event.preventDefault();
+            }
+        });
 
-        // Product name
-
-        if (name.value.trim().length < 2) {
-
-            showError(
-                name,
-                "Product name must contain at least 2 characters."
-            );
-
-            valid = false;
-        }
-
-
-        // Category
-
-        if (!category.value) {
-
-            showError(
-                category,
-                "Please select a category."
-            );
-
-            valid = false;
-        }
-
-
-        // Price
-
-        const priceValue =
-            parseFloat(price.value);
-
-        if (
-            !price.value ||
-            isNaN(priceValue) ||
-            priceValue <= 0
-        ) {
-
-            showError(
-                price,
-                "Price must be greater than 0."
-            );
-
-            valid = false;
-        }
-
-
-        // Stock
-
-        const stockValue =
-            Number(stock.value);
-
-        if (
-            stock.value === "" ||
-            !Number.isInteger(stockValue) ||
-            stockValue < 0
-        ) {
-
-            showError(
-                stock,
-                "Stock must be a whole number and cannot be negative."
-            );
-
-            valid = false;
-        }
-
-
-        // GST
-
-        const gstValue =
-            parseFloat(gst.value);
-
-        if (
-            gst.value === "" ||
-            isNaN(gstValue) ||
-            gstValue < 0 ||
-            gstValue > 100
-        ) {
-
-            showError(
-                gst,
-                "GST rate must be between 0% and 100%."
-            );
-
-            valid = false;
-        }
-
-
-        if (!valid) {
-
-            event.preventDefault();
-
-        }
-
-    });
-
-
-function showError(input, message) {
-
-    input.style.borderColor = "#dc2626";
-
-    const error =
-        document.createElement("span");
-
-    error.className =
-        "error frontend-error";
-
-    error.textContent =
-        message;
-
-    input
-        .parentElement
-        .appendChild(error);
-}
-
-</script>
-
+        updateLivePreview();
+    </script>
 </body>
 </html>

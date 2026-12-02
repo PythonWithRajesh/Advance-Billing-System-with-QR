@@ -56,18 +56,20 @@
         }
 
         .brand-badge {
-            width: 34px;
+            width: 40px;
             height: 34px;
             border-radius: 9px;
             background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 800;
+            letter-spacing: 0.4px;
         }
 
-        .brand span {
+        .brand div span {
             color: #34d399;
         }
 
@@ -183,6 +185,10 @@
             grid-template-columns: 0.9fr 1.45fr;
             gap: 24px;
             align-items: start;
+        }
+
+        .layout-grid > div {
+            min-width: 0;
         }
 
         /* ================= LEFT OVERVIEW CARD ================= */
@@ -666,13 +672,41 @@
 
         @media (max-width: 640px) {
             .navbar {
-                padding: 0 16px;
+                height: auto;
+                min-height: 60px;
+                padding: 12px 16px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .nav-right {
+                gap: 10px;
             }
             .nav-link.hide-mobile {
                 display: none;
             }
+            .main {
+                padding: 24px 14px 48px;
+            }
+            .page-heading h1 {
+                font-size: 23px;
+            }
+            .side-panel {
+                padding: 24px 18px;
+            }
             .form-card-header, .form-card-body {
                 padding: 22px 18px;
+            }
+            .form-card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .alert {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .alert-actions {
+                width: 100%;
+                flex-wrap: wrap;
             }
             .form-grid {
                 grid-template-columns: 1fr;
@@ -695,7 +729,7 @@
     <!-- ================= NAVBAR ================= -->
     <nav class="navbar">
         <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
-            <span class="brand-badge">AB</span>
+            <span class="brand-badge">ABS</span>
             <div>Advance <span>Billing</span></div>
         </a>
 
@@ -840,7 +874,7 @@
                                         id="name"
                                         name="name"
                                         value="{{ form_name|default:'' }}"
-                                        placeholder="e.g. Rajesh Lagdhir"
+                                        placeholder="Enter customer full name"
                                         maxlength="100"
                                         autocomplete="name"
                                         class="form-control {% if errors.name %}invalid{% endif %}"
@@ -865,7 +899,7 @@
                                         id="email"
                                         name="email"
                                         value="{{ form_email|default:'' }}"
-                                        placeholder="customer@example.com"
+                                        placeholder="Enter customer email address"
                                         maxlength="150"
                                         autocomplete="email"
                                         class="form-control {% if errors.email %}invalid{% endif %}"
@@ -890,7 +924,7 @@
                                         id="phone"
                                         name="phone"
                                         value="{{ form_phone|default:'' }}"
-                                        placeholder="9876501234"
+                                        placeholder="Enter 10-digit phone number"
                                         maxlength="10"
                                         inputmode="numeric"
                                         autocomplete="tel"
@@ -916,7 +950,7 @@
                                         id="city"
                                         name="city"
                                         value="{{ form_city|default:'' }}"
-                                        placeholder="e.g. Ahmedabad"
+                                        placeholder="Enter city"
                                         maxlength="100"
                                         class="form-control {% if errors.city %}invalid{% endif %}"
                                         required
@@ -940,7 +974,7 @@
                                         id="state"
                                         name="state"
                                         value="{{ form_state|default:'' }}"
-                                        placeholder="e.g. Gujarat"
+                                        placeholder="Enter state"
                                         maxlength="100"
                                         class="form-control {% if errors.state %}invalid{% endif %}"
                                         required
@@ -964,7 +998,7 @@
                                         id="pincode"
                                         name="pincode"
                                         value="{{ form_pincode|default:'' }}"
-                                        placeholder="380015"
+                                        placeholder="Enter 6-digit pincode"
                                         maxlength="6"
                                         inputmode="numeric"
                                         class="form-control {% if errors.pincode %}invalid{% endif %}"
@@ -987,7 +1021,7 @@
                                     <textarea
                                         id="address"
                                         name="address"
-                                        placeholder="Enter complete billing address (building, street, landmark)"
+                                        placeholder="Enter complete billing address"
                                         class="form-control {% if errors.address %}invalid{% endif %}"
                                         required
                                     >{{ form_address|default:'' }}</textarea>
