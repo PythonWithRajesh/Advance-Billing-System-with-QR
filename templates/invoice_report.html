@@ -630,6 +630,7 @@
             </div>
             <div class="header-actions">
                 <a href="{% url 'invoice_list' %}" class="btn-outline">← Back to Invoices</a>
+                <a href="{% url 'invoice_report_pdf' %}?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}download=1" class="btn-pdf" style="text-decoration:none;display:inline-flex;align-items:center;">Download PDF</a>
                 <button type="button" onclick="window.print()" class="btn-outline">Print View</button>
             </div>
         </div>
@@ -723,7 +724,7 @@
                                 Export CSV
                             </button>
                             <button type="submit" name="output_format" value="pdf" class="btn-pdf">
-                                Export PDF
+                                Download Report PDF
                             </button>
                             <a href="{% url 'invoice_report' %}" class="btn-outline">Reset</a>
                         </div>

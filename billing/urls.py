@@ -263,6 +263,11 @@ urlpatterns = [
         name="invoice_report",
     ),
     path(
+        "invoices/report/pdf/",
+        views.invoice_report_pdf,
+        name="invoice_report_pdf",
+    ),
+    path(
         "invoices/create/",
         views.create_invoice,
         name="create_invoice",

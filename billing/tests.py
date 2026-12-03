@@ -2120,3 +2120,50 @@ class InvoiceReportFormTestCase(TestCase):
         self.assertIn("Total Invoices", admin_rpt_html)
         self.assertIn("Amount Collected (Paid)", admin_rpt_html)
         self.assertIn("₹3540.00", admin_rpt_html)
+
+    def test_dedicated_invoice_report_pdf_download_with_xhtml2pdf(self):
+        import io
+        from pypdf import PdfReader
+
+        pdf_url = reverse("invoice_report_pdf")
+        today_str = timezone.localdate().isoformat()
+
+        # Anonymous user redirected
+        res_anon = self.client.get(pdf_url)
+        self.assertEqual(res_anon.status_code, 302)
+
+        # Distributor downloads filtered PDF via dedicated /invoices/report/pdf/ endpoint
+        self.client.force_login(self.distributor)
+        res_pdf = self.client.get(
+            f"{pdf_url}?period=custom&start_date={today_str}&end_date={today_str}&type=sales&download=1"
+        )
+        self.assertEqual(res_pdf.status_code, 200)
+        self.assertEqual(res_pdf["Content-Type"], "application/pdf")
+        self.assertIn("attachment;", res_pdf["Content-Disposition"])
+        self.assertIn("advance_billing_sales_report_", res_pdf["Content-Disposition"])
+        self.assertTrue(res_pdf.content.startswith(b"%PDF"))
+
+        # Parse generated PDF bytes to verify xhtml2pdf output contains filtered invoice and totals
+        reader = PdfReader(io.BytesIO(res_pdf.content))
+        pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        self.assertIn("ADVANCE BILLING SYSTEM", pdf_text)
+        self.assertIn("INV-GEN-101", pdf_text)
+        self.assertNotIn("INV-GEN-102", pdf_text)
+        self.assertIn("Rs. 3540.00", pdf_text)
+
+        # Invalid date range redirects with friendly error instead of broken download
+        res_invalid = self.client.get(
+            f"{pdf_url}?start_date=2026-12-10&end_date=2026-12-01",
+            follow=True,
+        )
+        self.assertRedirects(res_invalid, self.report_url)
+        self.assertIn("From Date cannot be later than To Date.", res_invalid.content.decode("utf-8"))
+
+        # Admin PDF endpoint also validates invalid date range cleanly
+        self.client.force_login(self.admin)
+        res_admin_invalid = self.client.get(
+            f"{self.admin_pdf_url}?start_date=2026-12-10&end_date=2026-12-01",
+            follow=True,
+        )
+        self.assertRedirects(res_admin_invalid, reverse("admin_reports"))
+        self.assertIn("From Date cannot be later than To Date.", res_admin_invalid.content.decode("utf-8"))

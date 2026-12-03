@@ -743,6 +743,7 @@
                     <a href="{% url 'admin_reports' %}?period={{ filters.period }}" class="btn-report-primary">Open Full Reports</a>
                     <a href="{% url 'invoice_report' %}" class="btn-report-outline">Report Generator</a>
                     <a href="{% url 'admin_reports_export' %}?type=sales&period={{ filters.period }}" class="btn-report-outline">Export Sales CSV</a>
+                    <a href="{% url 'admin_reports_pdf' %}?type=sales&period={{ filters.period }}" class="btn-report-outline" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">Download Sales PDF</a>
                 </div>
             </div>
 
@@ -1006,12 +1007,14 @@
                     {% endif %}
 
                     <div class="export-strip">
-                        <span class="export-strip-label">Quick CSV Downloads ({{ filters.period|upper }}):</span>
+                        <span class="export-strip-label">Quick Downloads ({{ filters.period|upper }}):</span>
                         <div class="export-links">
                             <a href="{% url 'admin_reports_export' %}?type=sales&period={{ filters.period }}" class="export-chip">Sales Report CSV</a>
                             <a href="{% url 'admin_reports_export' %}?type=gst&period={{ filters.period }}" class="export-chip">GST Summary CSV</a>
                             <a href="{% url 'admin_reports_export' %}?type=products&period={{ filters.period }}" class="export-chip">Products &amp; Stock CSV</a>
                             <a href="{% url 'admin_reports_export' %}?type=customers&period={{ filters.period }}" class="export-chip">Customer Ledger CSV</a>
+                            <a href="{% url 'admin_reports_pdf' %}?type=sales&period={{ filters.period }}" class="export-chip" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">Sales Report PDF</a>
+                            <a href="{% url 'admin_reports_pdf' %}?type=gst&period={{ filters.period }}" class="export-chip" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">GST Summary PDF</a>
                         </div>
                     </div>
                 </div>

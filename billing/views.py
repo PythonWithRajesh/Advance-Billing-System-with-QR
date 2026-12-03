@@ -436,18 +436,41 @@ def admin_reports_export(request):
 
 @login_required(login_url="admin_login")
 def admin_reports_pdf(request):
-    """Download filtered admin reports (sales, gst, products, customers) as PDF."""
+    """Download filtered admin reports (sales, gst, products, customers) as PDF using xhtml2pdf."""
     denied = _ensure_superuser_access(request)
     if denied:
         return denied
 
     report_type = request.GET.get("type") or request.GET.get("report_type") or "sales"
     report_data = build_admin_report_data(request.GET)
+    if report_data["filters"]["filter_errors"]:
+        for err in report_data["filters"]["filter_errors"]:
+            messages.error(request, err)
+        return redirect("admin_reports")
+
     download = request.GET.get("download", "1") == "1"
     pdf_resp = build_pdf_response(report_type, report_data, download=download)
     if not pdf_resp:
         messages.error(request, "Unable to generate PDF report.")
         return redirect("admin_reports")
+    return pdf_resp
+
+
+@login_required
+def invoice_report_pdf(request):
+    """Download filtered invoice report as a PDF file generated via xhtml2pdf."""
+    report_type = request.GET.get("type") or request.GET.get("report_type") or "sales"
+    report_data = build_admin_report_data(request.GET)
+    if report_data["filters"]["filter_errors"]:
+        for err in report_data["filters"]["filter_errors"]:
+            messages.error(request, err)
+        return redirect("invoice_report")
+
+    download = request.GET.get("download", "1") == "1"
+    pdf_resp = build_pdf_response(report_type, report_data, download=download)
+    if not pdf_resp:
+        messages.error(request, "Unable to generate invoice report PDF.")
+        return redirect("invoice_report")
     return pdf_resp
 
 
