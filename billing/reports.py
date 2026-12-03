@@ -6,8 +6,10 @@ from django.contrib.auth.models import User
 from django.db.models import (
     Count,
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
+    OuterRef,
     Q,
     Sum,
     Value,
@@ -212,7 +214,11 @@ def get_filtered_invoices(filters):
     if filters.get("customer_id"):
         queryset = queryset.filter(customer_id=filters["customer_id"])
     if filters.get("category"):
-        queryset = queryset.filter(items__product__category=filters["category"]).distinct()
+        category_items = InvoiceItem.objects.filter(
+            invoice=OuterRef("pk"),
+            product__category=filters["category"],
+        )
+        queryset = queryset.filter(Exists(category_items))
     search = filters.get("search")
     if search:
         queryset = queryset.filter(
@@ -470,6 +476,7 @@ def build_admin_report_data(params=None, invoice_limit=None):
         "cancelled_count": cancelled_count,
         "billed_revenue": billed_revenue,
         "paid_revenue": paid_revenue,
+        "amount_collected": paid_revenue,
         "pending_revenue": pending_revenue,
         "cancelled_amount": cancelled_amount,
         "subtotal_amount": subtotal_amount,

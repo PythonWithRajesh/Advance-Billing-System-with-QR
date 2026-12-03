@@ -399,7 +399,7 @@
         /* KPI Summary */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
             gap: 16px;
             margin-bottom: 22px;
         }
@@ -412,6 +412,7 @@
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
         }
 
+        .kpi-card.slate { border-top: 3px solid #0f172a; }
         .kpi-card.blue { border-top: 3px solid #2563eb; }
         .kpi-card.green { border-top: 3px solid #16a34a; }
         .kpi-card.purple { border-top: 3px solid #7c3aed; }
@@ -733,15 +734,20 @@
 
         <!-- Summary KPIs -->
         <div class="kpi-grid">
+            <div class="kpi-card slate">
+                <span class="kpi-label">Total Invoices</span>
+                <span class="kpi-value" id="kpiTotalInvoices">{{ summary.total_invoices }}</span>
+                <span class="kpi-sub">{{ summary.paid_count }} paid • {{ summary.pending_count }} pending • {{ summary.cancelled_count }} cancelled</span>
+            </div>
+            <div class="kpi-card green">
+                <span class="kpi-label">Amount Collected</span>
+                <span class="kpi-value" id="kpiAmountCollected">₹{{ summary.amount_collected|floatformat:2 }}</span>
+                <span class="kpi-sub">{{ summary.collection_rate }}% collected ({{ summary.paid_count }} paid in range)</span>
+            </div>
             <div class="kpi-card blue">
                 <span class="kpi-label">Active Billed Revenue</span>
                 <span class="kpi-value">₹{{ summary.billed_revenue|floatformat:2 }}</span>
-                <span class="kpi-sub">{{ summary.active_invoices_count }} active of {{ summary.total_invoices }} matching</span>
-            </div>
-            <div class="kpi-card green">
-                <span class="kpi-label">Collected (Paid)</span>
-                <span class="kpi-value">₹{{ summary.paid_revenue|floatformat:2 }}</span>
-                <span class="kpi-sub">{{ summary.paid_count }} paid ({{ summary.collection_rate }}% collected)</span>
+                <span class="kpi-sub">{{ summary.active_invoices_count }} active invoices • Avg ₹{{ summary.average_invoice_value|floatformat:2 }}</span>
             </div>
             <div class="kpi-card purple">
                 <span class="kpi-label">GST Collected</span>
@@ -760,9 +766,9 @@
             <div class="results-header">
                 <div>
                     <h3>{{ report_title }}</h3>
-                    <span class="results-sub">Showing results for {{ filters.date_range_label }}</span>
+                    <span class="results-sub">Selected range: {{ filters.date_range_label }}</span>
                 </div>
-                <span class="results-sub">{{ summary.total_invoices }} matching invoice(s)</span>
+                <span class="results-sub"><strong>{{ summary.total_invoices }}</strong> invoice(s) &bull; Amount Collected: <strong>₹{{ summary.amount_collected|floatformat:2 }}</strong></span>
             </div>
 
             {% if active_report_type == "customers" %}

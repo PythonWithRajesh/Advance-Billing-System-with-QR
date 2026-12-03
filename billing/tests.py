@@ -2058,3 +2058,65 @@ class InvoiceReportFormTestCase(TestCase):
         dash_html = res_dash.content.decode("utf-8")
         self.assertIn('aria-label="Filter Invoices by Date Range"', dash_html)
         self.assertIn("Generate Report", dash_html)
+
+    def test_total_invoices_and_amount_collected_within_selected_range(self):
+        self.client.force_login(self.admin)
+
+        # Add a second Electronics item to today's paid invoice to verify no double-counting
+        second_electronics = Product.objects.create(
+            name="USB Barcode Reader",
+            category="Electronics",
+            price=Decimal("1000.00"),
+            stock=5,
+            gst_rate=Decimal("18.00"),
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_today,
+            product=second_electronics,
+            quantity=1,
+            unit_price=Decimal("1000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("180.00"),
+            total_price=Decimal("1180.00"),
+        )
+
+        # All-time range: 3 invoices total (2 Paid totaling 7080.00, 1 Pending 7080.00)
+        res_all = self.client.get(self.report_url)
+        self.assertEqual(res_all.status_code, 200)
+        html_all = res_all.content.decode("utf-8")
+        self.assertIn("Total Invoices", html_all)
+        self.assertIn("Amount Collected", html_all)
+        self.assertIn('<span class="kpi-value" id="kpiTotalInvoices">3</span>', html_all)
+        self.assertIn('<span class="kpi-value" id="kpiAmountCollected">₹7080.00</span>', html_all)
+        self.assertEqual(res_all.context["summary"]["total_invoices"], 3)
+        self.assertEqual(res_all.context["summary"]["amount_collected"], Decimal("7080.00"))
+
+        # Custom range including only today + category=Electronics: 1 invoice, Rs. 3540.00 collected (no duplicate count)
+        today_str = timezone.localdate().isoformat()
+        res_today_cat = self.client.get(
+            f"{self.report_url}?period=custom&start_date={today_str}&end_date={today_str}&category=Electronics"
+        )
+        self.assertEqual(res_today_cat.status_code, 200)
+        html_today = res_today_cat.content.decode("utf-8")
+        self.assertIn('<span class="kpi-value" id="kpiTotalInvoices">1</span>', html_today)
+        self.assertIn('<span class="kpi-value" id="kpiAmountCollected">₹3540.00</span>', html_today)
+
+        # Range covering 15 days ago only (Pending invoice -> 1 invoice, Rs. 0.00 collected)
+        fifteen_days_str = (timezone.localdate() - timedelta(days=15)).isoformat()
+        res_pending_range = self.client.get(
+            f"{self.report_url}?period=custom&start_date={fifteen_days_str}&end_date={fifteen_days_str}"
+        )
+        self.assertEqual(res_pending_range.status_code, 200)
+        html_pending = res_pending_range.content.decode("utf-8")
+        self.assertIn('<span class="kpi-value" id="kpiTotalInvoices">1</span>', html_pending)
+        self.assertIn('<span class="kpi-value" id="kpiAmountCollected">₹0.00</span>', html_pending)
+
+        # Admin Reports view also displays Total Invoices and Amount Collected for selected range
+        res_admin_rpt = self.client.get(
+            f"{reverse('admin_reports')}?period=custom&start_date={today_str}&end_date={today_str}"
+        )
+        self.assertEqual(res_admin_rpt.status_code, 200)
+        admin_rpt_html = res_admin_rpt.content.decode("utf-8")
+        self.assertIn("Total Invoices", admin_rpt_html)
+        self.assertIn("Amount Collected (Paid)", admin_rpt_html)
+        self.assertIn("₹3540.00", admin_rpt_html)
