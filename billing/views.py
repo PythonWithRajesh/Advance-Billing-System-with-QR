@@ -49,10 +49,12 @@ from .email_service import (
     send_password_recovery_otp_email,
     send_password_reset_success_email,
 )
+from .forms import InvoiceReportFilterForm
 from .reports import (
     REPORT_TYPES,
     build_admin_report_data,
     build_csv_response,
+    build_pdf_response,
 )
 
 from django.db import models
@@ -376,6 +378,26 @@ def admin_reports(request):
     for err in report_data["filters"]["filter_errors"]:
         messages.error(request, err)
 
+    has_query = bool(request.GET)
+    form = (
+        InvoiceReportFilterForm(request.GET)
+        if has_query
+        else InvoiceReportFilterForm(
+            initial={"period": "all", "report_type": "sales", "output_format": "preview"}
+        )
+    )
+
+    output_format = report_data["filters"]["output_format"]
+    report_type = report_data["filters"]["report_type"]
+    if not report_data["filters"]["filter_errors"]:
+        if output_format == "csv":
+            return build_csv_response(report_type, report_data)
+        if output_format == "pdf":
+            pdf_resp = build_pdf_response(report_type, report_data, download=True)
+            if pdf_resp:
+                return pdf_resp
+            messages.error(request, "Unable to generate PDF report.")
+
     active_tab = request.GET.get("tab", "overview").strip().lower()
     if active_tab not in {"overview", "products", "customers", "invoices"}:
         active_tab = "overview"
@@ -386,10 +408,12 @@ def admin_reports(request):
     export_params = request.GET.copy()
     export_params.pop("page", None)
     export_params.pop("tab", None)
+    export_params.pop("output_format", None)
     filter_query_string = export_params.urlencode()
 
     context = {
         **report_data,
+        "form": form,
         "active_tab": active_tab,
         "page_obj": page_obj,
         "report_types": REPORT_TYPES,
@@ -405,9 +429,80 @@ def admin_reports_export(request):
     if denied:
         return denied
 
-    report_type = request.GET.get("type", "sales")
+    report_type = request.GET.get("type") or request.GET.get("report_type") or "sales"
     report_data = build_admin_report_data(request.GET)
     return build_csv_response(report_type, report_data)
+
+
+@login_required(login_url="admin_login")
+def admin_reports_pdf(request):
+    """Download filtered admin reports (sales, gst, products, customers) as PDF."""
+    denied = _ensure_superuser_access(request)
+    if denied:
+        return denied
+
+    report_type = request.GET.get("type") or request.GET.get("report_type") or "sales"
+    report_data = build_admin_report_data(request.GET)
+    download = request.GET.get("download", "1") == "1"
+    pdf_resp = build_pdf_response(report_type, report_data, download=download)
+    if not pdf_resp:
+        messages.error(request, "Unable to generate PDF report.")
+        return redirect("admin_reports")
+    return pdf_resp
+
+
+@login_required
+def invoice_report(request):
+    """
+    Dedicated Invoice Report Generation Form for filtering invoices by date range,
+    payment status, customer, category, and search query with On-Screen Preview,
+    CSV download, and PDF export.
+    """
+    has_query = bool(request.GET)
+    form = (
+        InvoiceReportFilterForm(request.GET)
+        if has_query
+        else InvoiceReportFilterForm(
+            initial={"period": "all", "report_type": "sales", "output_format": "preview"}
+        )
+    )
+    if has_query:
+        form.is_valid()
+
+    report_data = build_admin_report_data(request.GET)
+    for err in report_data["filters"]["filter_errors"]:
+        messages.error(request, err)
+
+    output_format = report_data["filters"]["output_format"]
+    active_report_type = report_data["filters"]["report_type"]
+
+    if not report_data["filters"]["filter_errors"] and (not has_query or form.is_valid()):
+        if output_format == "csv":
+            return build_csv_response(active_report_type, report_data)
+        if output_format == "pdf":
+            pdf_resp = build_pdf_response(active_report_type, report_data, download=True)
+            if pdf_resp:
+                return pdf_resp
+            messages.error(request, "Unable to generate invoice report PDF.")
+
+    paginator = Paginator(report_data["invoices"], 15)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    filter_params = request.GET.copy()
+    filter_params.pop("page", None)
+    filter_params.pop("output_format", None)
+    filter_query_string = filter_params.urlencode()
+
+    context = {
+        **report_data,
+        "form": form,
+        "active_report_type": active_report_type,
+        "report_title": REPORT_TYPES[active_report_type],
+        "page_obj": page_obj,
+        "report_types": REPORT_TYPES,
+        "filter_query_string": filter_query_string,
+    }
+    return render(request, "invoice_report.html", context)
 
 
 @login_required(login_url="distributor_login")

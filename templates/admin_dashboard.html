@@ -737,9 +737,45 @@
                         {% endfor %}
                     </div>
                     <a href="{% url 'admin_reports' %}?period={{ filters.period }}" class="btn-report-primary">Open Full Reports</a>
+                    <a href="{% url 'invoice_report' %}" class="btn-report-outline">Report Generator</a>
                     <a href="{% url 'admin_reports_export' %}?type=sales&period={{ filters.period }}" class="btn-report-outline">Export Sales CSV</a>
                 </div>
             </div>
+
+            <!-- Date-Range Invoice Report Generation Form -->
+            <form method="get" action="{% url 'admin_reports' %}" aria-label="Filter Invoices by Date Range" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
+                <input type="hidden" name="tab" value="invoices">
+                <div>
+                    <label for="dash_start_date" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">From Date</label>
+                    <input id="dash_start_date" type="date" name="start_date" value="{{ filters.start_date_str }}" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:white;">
+                </div>
+                <div>
+                    <label for="dash_end_date" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">To Date</label>
+                    <input id="dash_end_date" type="date" name="end_date" value="{{ filters.end_date_str }}" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:white;">
+                </div>
+                <div>
+                    <label for="dash_status" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Payment Status</label>
+                    <select id="dash_status" name="status" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:white;">
+                        <option value="">All Statuses</option>
+                        {% for status_val, status_label in payment_status_choices %}
+                        <option value="{{ status_val }}" {% if filters.status == status_val %}selected{% endif %}>{{ status_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="dash_report_type" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Report Type</label>
+                    <select id="dash_report_type" name="report_type" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:white;">
+                        {% for rkey, rlabel in report_types.items %}
+                        <option value="{{ rkey }}" {% if filters.report_type == rkey %}selected{% endif %}>{{ rlabel }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="submit" name="output_format" value="preview" class="btn-report-primary" style="border:none;cursor:pointer;">Generate Report</button>
+                    <button type="submit" name="output_format" value="csv" class="btn-report-outline" style="cursor:pointer;">CSV</button>
+                    <button type="submit" name="output_format" value="pdf" class="btn-report-outline" style="cursor:pointer;">PDF</button>
+                </div>
+            </form>
 
             <!-- Executive KPI Grid -->
             <div class="kpi-grid">

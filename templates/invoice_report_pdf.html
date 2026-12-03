@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ report_title }} | Advance Billing System</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 24px 28px;
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            color: #1e293b;
+            font-size: 9.5px;
+            line-height: 1.45;
+        }
+
+        .header {
+            background-color: #172554;
+            color: #ffffff;
+            padding: 16px 18px;
+            width: 100%;
+        }
+
+        .brand-name {
+            font-size: 19px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .brand-sub {
+            font-size: 9px;
+            color: #cbd5e1;
+        }
+
+        .meta-box {
+            margin-top: 14px;
+            margin-bottom: 14px;
+            width: 100%;
+        }
+
+        .meta-box td {
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+
+        .meta-label {
+            font-size: 8px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .meta-val {
+            font-size: 10px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .kpi-table {
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .kpi-table td {
+            width: 25%;
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            background-color: #ffffff;
+            vertical-align: top;
+        }
+
+        .kpi-title {
+            font-size: 8px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .kpi-num {
+            font-size: 13px;
+            font-weight: bold;
+            color: #172554;
+            margin-top: 2px;
+        }
+
+        .kpi-sub {
+            font-size: 8px;
+            color: #475569;
+            margin-top: 2px;
+        }
+
+        .section-heading {
+            font-size: 11px;
+            font-weight: bold;
+            color: #172554;
+            margin-top: 10px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 3px;
+        }
+
+        .data-table {
+            width: 100%;
+            margin-bottom: 14px;
+        }
+
+        .data-table th {
+            background-color: #172554;
+            color: #ffffff;
+            padding: 7px 6px;
+            font-size: 8.5px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .data-table td {
+            padding: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 8.5px;
+            vertical-align: top;
+        }
+
+        .data-table tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .empty-note {
+            padding: 14px;
+            text-align: center;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+
+        .footer {
+            margin-top: 18px;
+            padding-top: 8px;
+            border-top: 1px solid #cbd5e1;
+            text-align: center;
+            font-size: 8px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <table class="header">
+        <tr>
+            <td width="65%">
+                <div class="brand-name">ADVANCE BILLING SYSTEM</div>
+                <div class="brand-sub">{{ report_title }}</div>
+            </td>
+            <td width="35%" align="right">
+                <div style="font-size: 10px; font-weight: bold;">GENERATED REPORT</div>
+                <div class="brand-sub">{{ generated_at|date:"d M Y, h:i A" }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="meta-box">
+        <tr>
+            <td width="34%">
+                <div class="meta-label">Date Range</div>
+                <div class="meta-val">{{ filters.date_range_label }}</div>
+            </td>
+            <td width="22%">
+                <div class="meta-label">Payment Status</div>
+                <div class="meta-val">{{ filters.status|default:"All Statuses" }}</div>
+            </td>
+            <td width="22%">
+                <div class="meta-label">Customer</div>
+                <div class="meta-val">{{ filters.customer_name|default:"All Customers" }}</div>
+            </td>
+            <td width="22%">
+                <div class="meta-label">Category / Search</div>
+                <div class="meta-val">
+                    {% if filters.category %}{{ filters.category }}{% else %}All Categories{% endif %}
+                    {% if filters.search %} | "{{ filters.search }}"{% endif %}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="kpi-table">
+        <tr>
+            <td>
+                <div class="kpi-title">Active Billed Revenue</div>
+                <div class="kpi-num">Rs. {{ summary.billed_revenue|floatformat:2 }}</div>
+                <div class="kpi-sub">{{ summary.active_invoices_count }} active ({{ summary.total_invoices }} total)</div>
+            </td>
+            <td>
+                <div class="kpi-title">Collected (Paid)</div>
+                <div class="kpi-num">Rs. {{ summary.paid_revenue|floatformat:2 }}</div>
+                <div class="kpi-sub">{{ summary.paid_count }} paid ({{ summary.collection_rate }}%)</div>
+            </td>
+            <td>
+                <div class="kpi-title">GST Collected</div>
+                <div class="kpi-num">Rs. {{ summary.gst_collected|floatformat:2 }}</div>
+                <div class="kpi-sub">Subtotal: Rs. {{ summary.subtotal_amount|floatformat:2 }}</div>
+            </td>
+            <td>
+                <div class="kpi-title">Pending Receivables</div>
+                <div class="kpi-num">Rs. {{ summary.pending_revenue|floatformat:2 }}</div>
+                <div class="kpi-sub">{{ summary.pending_count }} pending | {{ summary.cancelled_count }} cancelled</div>
+            </td>
+        </tr>
+    </table>
+
+    {% if report_type == "products" %}
+        <div class="section-heading">Product Performance &amp; Inventory Summary</div>
+        {% if product_performance %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th width="28%">Product</th>
+                    <th width="16%">Category</th>
+                    <th width="12%" class="text-right">Price</th>
+                    <th width="10%" class="text-right">GST %</th>
+                    <th width="10%" class="text-right">Stock</th>
+                    <th width="10%" class="text-right">Sold</th>
+                    <th width="14%" class="text-right">Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in product_performance %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.category }}</td>
+                    <td class="text-right">Rs. {{ item.price|floatformat:2 }}</td>
+                    <td class="text-right">{{ item.gst_rate|floatformat:2 }}%</td>
+                    <td class="text-right">{{ item.stock }}</td>
+                    <td class="text-right">{{ item.units_sold }}</td>
+                    <td class="text-right">Rs. {{ item.revenue|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-note">No products match the selected filters.</div>
+        {% endif %}
+
+    {% elif report_type == "customers" %}
+        <div class="section-heading">Customer Billing Ledger</div>
+        {% if customer_ledger %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th width="26%">Customer</th>
+                    <th width="14%">Phone</th>
+                    <th width="18%">Location</th>
+                    <th width="9%" class="text-right">Invoices</th>
+                    <th width="11%" class="text-right">Paid</th>
+                    <th width="11%" class="text-right">Pending</th>
+                    <th width="11%" class="text-right">Total Billed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cust in customer_ledger %}
+                <tr>
+                    <td>{{ cust.customer__name }}</td>
+                    <td>{{ cust.customer__phone }}</td>
+                    <td>{{ cust.customer__city }}, {{ cust.customer__state }}</td>
+                    <td class="text-right">{{ cust.invoice_count }}</td>
+                    <td class="text-right">Rs. {{ cust.paid_amount|floatformat:2 }}</td>
+                    <td class="text-right">Rs. {{ cust.pending_amount|floatformat:2 }}</td>
+                    <td class="text-right">Rs. {{ cust.total_billed|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-note">No customer billing records match the selected date range and filters.</div>
+        {% endif %}
+
+    {% elif report_type == "gst" %}
+        <div class="section-heading">GST Tax Register ({{ summary.total_invoices }} Invoices)</div>
+        {% if invoices %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th width="16%">Invoice #</th>
+                    <th width="16%">Date</th>
+                    <th width="24%">Customer</th>
+                    <th width="12%">Status</th>
+                    <th width="11%" class="text-right">Taxable</th>
+                    <th width="10%" class="text-right">GST</th>
+                    <th width="11%" class="text-right">Grand Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td>{{ inv.invoice_number }}</td>
+                    <td>{{ inv.invoice_date|date:"d M Y" }}</td>
+                    <td>{{ inv.customer_name }}</td>
+                    <td>{{ inv.payment_status }}</td>
+                    <td class="text-right">Rs. {{ inv.subtotal|floatformat:2 }}</td>
+                    <td class="text-right">Rs. {{ inv.gst_amount|floatformat:2 }}</td>
+                    <td class="text-right">Rs. {{ inv.grand_total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-note">No invoices match the selected date range and filters.</div>
+        {% endif %}
+
+    {% else %}
+        <div class="section-heading">Filtered Invoices Register ({{ summary.total_invoices }} Invoices)</div>
+        {% if invoices %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th width="14%">Invoice #</th>
+                    <th width="14%">Date</th>
+                    <th width="19%">Customer</th>
+                    <th width="21%">Items</th>
+                    <th width="10%" class="text-right">Subtotal</th>
+                    <th width="9%" class="text-right">GST</th>
+                    <th width="13%" class="text-right">Total (Status)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td>{{ inv.invoice_number }}</td>
+                    <td>{{ inv.invoice_date|date:"d M Y" }}</td>
+                    <td>{{ inv.customer_name }}<br><span style="color:#64748b;">{{ inv.customer.phone }}</span></td>
+                    <td>{{ inv.product_summary }}</td>
+                    <td class="text-right">Rs. {{ inv.subtotal|floatformat:2 }}</td>
+                    <td class="text-right">Rs. {{ inv.gst_amount|floatformat:2 }}</td>
+                    <td class="text-right"><strong>Rs. {{ inv.grand_total|floatformat:2 }}</strong><br><span style="color:#64748b;">{{ inv.payment_status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-note">No invoices match the selected date range and filters.</div>
+        {% endif %}
+    {% endif %}
+
+    <div class="footer">
+        Advance Billing System &bull; Electronically Generated Report &bull; Range: {{ filters.date_range_label }}
+    </div>
+
+</body>
+</html>

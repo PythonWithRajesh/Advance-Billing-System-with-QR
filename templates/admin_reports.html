@@ -571,22 +571,25 @@
             </div>
         </div>
 
-        <!-- Filters -->
+        <!-- Report Generation & Filter Form -->
         <div class="filter-card">
             <div class="period-strip">
                 <span class="period-label">Quick Range:</span>
                 {% for period_key, period_label in period_choices %}
-                    {% if period_key != "custom" %}
-                    <a href="{% url 'admin_reports' %}?period={{ period_key }}&status={{ filters.status|urlencode }}&category={{ filters.category|urlencode }}&tab={{ active_tab }}"
-                       class="period-pill {% if filters.period == period_key %}active{% endif %}">
+                    <a href="{% url 'admin_reports' %}?period={{ period_key }}&status={{ filters.status|urlencode }}&customer={{ filters.customer|urlencode }}&category={{ filters.category|urlencode }}&report_type={{ filters.report_type|urlencode }}&tab={{ active_tab }}"
+                       class="period-pill {% if filters.period == period_key %}active{% endif %}"
+                       data-period="{{ period_key }}">
                         {{ period_label }}
                     </a>
-                    {% endif %}
                 {% endfor %}
+                <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 999px;">
+                    Range: {{ filters.date_range_label }}
+                </span>
             </div>
 
-            <form method="get" action="{% url 'admin_reports' %}" class="filter-form">
+            <form id="adminReportForm" method="get" action="{% url 'admin_reports' %}" class="filter-form">
                 <input type="hidden" name="tab" value="{{ active_tab }}">
+                <input type="hidden" name="period" id="id_period" value="{{ filters.period }}">
                 <div class="field-group">
                     <label for="id_start_date">From Date</label>
                     <input id="id_start_date" type="date" name="start_date" value="{{ filters.start_date_str }}" class="field-input">
@@ -605,6 +608,15 @@
                     </select>
                 </div>
                 <div class="field-group">
+                    <label for="id_customer">Customer</label>
+                    <select id="id_customer" name="customer" class="field-input">
+                        <option value="">All Customers</option>
+                        {% for cust in customer_choices %}
+                        <option value="{{ cust.id }}" {% if filters.customer == cust.id|stringformat:"s" %}selected{% endif %}>{{ cust.name }} ({{ cust.phone }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field-group">
                     <label for="id_category">Product Category</label>
                     <select id="id_category" name="category" class="field-input">
                         <option value="">All Categories</option>
@@ -614,14 +626,25 @@
                     </select>
                 </div>
                 <div class="field-group">
+                    <label for="id_report_type">Report Type</label>
+                    <select id="id_report_type" name="report_type" class="field-input">
+                        {% for rkey, rlabel in report_types.items %}
+                        <option value="{{ rkey }}" {% if filters.report_type == rkey %}selected{% endif %}>{{ rlabel }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field-group">
                     <label for="id_search">Search Invoice / Customer</label>
                     <input id="id_search" type="text" name="search" value="{{ filters.search }}" placeholder="Invoice # or Customer" class="field-input">
                 </div>
                 <div class="filter-btns">
-                    <button type="submit" class="btn-apply">Apply Filters</button>
+                    <button type="submit" name="output_format" value="preview" class="btn-apply">Generate Report</button>
+                    <button type="submit" name="output_format" value="csv" class="btn-outline" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">CSV</button>
+                    <button type="submit" name="output_format" value="pdf" class="btn-outline" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">PDF</button>
                     <a href="{% url 'admin_reports' %}?tab={{ active_tab }}" class="btn-outline">Reset</a>
                 </div>
             </form>
+            <div id="adminReportDateError" class="alert alert-error" style="display:none;margin-top:12px;margin-bottom:0;"></div>
         </div>
 
         <!-- Executive Summary KPIs -->
@@ -666,6 +689,7 @@
                 <a href="{% url 'admin_reports_export' %}?type=gst{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="export-btn">Export GST CSV</a>
                 <a href="{% url 'admin_reports_export' %}?type=products{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="export-btn">Export Products CSV</a>
                 <a href="{% url 'admin_reports_export' %}?type=customers{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="export-btn">Export Customers CSV</a>
+                <a href="{% url 'admin_reports_pdf' %}?type={{ filters.report_type|default:'sales' }}{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="export-btn" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">Export PDF</a>
             </div>
         </div>
 
@@ -959,6 +983,50 @@
         {% endif %}
 
     </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById("adminReportForm");
+            const periodInput = document.getElementById("id_period");
+            const startInput = document.getElementById("id_start_date");
+            const endInput = document.getElementById("id_end_date");
+            const errBox = document.getElementById("adminReportDateError");
+            if (!form || !startInput || !endInput) return;
+
+            function syncBounds() {
+                if (startInput.value) endInput.min = startInput.value;
+                else endInput.removeAttribute("min");
+                if (endInput.value) startInput.max = endInput.value;
+                else startInput.removeAttribute("max");
+            }
+
+            function validateDates() {
+                if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                    errBox.textContent = "From Date cannot be later than To Date.";
+                    errBox.style.display = "block";
+                    return false;
+                }
+                errBox.style.display = "none";
+                return true;
+            }
+
+            [startInput, endInput].forEach((el) => {
+                el.addEventListener("change", () => {
+                    if (periodInput) periodInput.value = "custom";
+                    syncBounds();
+                    validateDates();
+                });
+            });
+
+            form.addEventListener("submit", (e) => {
+                if (!validateDates()) {
+                    e.preventDefault();
+                }
+            });
+
+            syncBounds();
+        })();
+    </script>
 
 </body>
 </html>

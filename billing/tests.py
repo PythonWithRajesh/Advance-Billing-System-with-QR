@@ -1820,3 +1820,241 @@ class AdminReportsTestCase(TestCase):
         res_cust = self.client.get(f"{self.export_url}?type=customers")
         cust_csv = res_cust.content.decode("utf-8")
         self.assertIn("'=FormulaCustomer", cust_csv)
+
+
+class InvoiceReportFormTestCase(TestCase):
+    """
+    Tests for the Invoice Report Generation Form (/invoices/report/),
+    date-range filtering, form validation, CSV/PDF generation, and admin PDF export.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.report_url = reverse("invoice_report")
+        self.admin_pdf_url = reverse("admin_reports_pdf")
+
+        self.admin = User.objects.create_superuser(
+            username="inv_rpt_admin",
+            email="inv.rpt.admin@enterprise.com",
+            password="AdminPassword123",
+        )
+        self.distributor = User.objects.create_user(
+            username="inv_rpt_dist",
+            email="inv.rpt.dist@enterprise.com",
+            password="DistPassword123",
+        )
+
+        self.cust_alpha = Customer.objects.create(
+            name="Alpha Traders",
+            email="alpha@example.com",
+            phone="9876511111",
+            address="12 River Road",
+            city="Ahmedabad",
+            state="Gujarat",
+            pincode="380001",
+        )
+        self.cust_beta = Customer.objects.create(
+            name="Beta Enterprises",
+            email="beta@example.com",
+            phone="9876522222",
+            address="45 Ring Road",
+            city="Surat",
+            state="Gujarat",
+            pincode="395002",
+        )
+
+        self.product = Product.objects.create(
+            name="QR Thermal Printer",
+            category="Electronics",
+            price=Decimal("3000.00"),
+            stock=10,
+            gst_rate=Decimal("18.00"),
+        )
+
+        # Today's invoice
+        self.inv_today = Invoice.objects.create(
+            invoice_number="INV-GEN-101",
+            customer=self.cust_alpha,
+            subtotal=Decimal("3000.00"),
+            gst_amount=Decimal("540.00"),
+            grand_total=Decimal("3540.00"),
+            payment_status="Paid",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_today,
+            product=self.product,
+            quantity=1,
+            unit_price=Decimal("3000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("540.00"),
+            total_price=Decimal("3540.00"),
+        )
+
+        # 15 days ago invoice
+        self.inv_older = Invoice.objects.create(
+            invoice_number="INV-GEN-102",
+            customer=self.cust_beta,
+            subtotal=Decimal("6000.00"),
+            gst_amount=Decimal("1080.00"),
+            grand_total=Decimal("7080.00"),
+            payment_status="Pending",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_older,
+            product=self.product,
+            quantity=2,
+            unit_price=Decimal("3000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("1080.00"),
+            total_price=Decimal("7080.00"),
+        )
+        fifteen_days_ago = timezone.now() - timedelta(days=15)
+        Invoice.objects.filter(id=self.inv_older.id).update(invoice_date=fifteen_days_ago)
+
+        # Last month invoice
+        today = timezone.localdate()
+        first_of_this_month = today.replace(day=1)
+        last_month_dt = timezone.make_aware(
+            timezone.datetime.combine(
+                first_of_this_month - timedelta(days=2),
+                timezone.datetime.min.time(),
+            )
+        )
+        self.inv_last_month = Invoice.objects.create(
+            invoice_number="INV-GEN-103",
+            customer=self.cust_alpha,
+            subtotal=Decimal("3000.00"),
+            gst_amount=Decimal("540.00"),
+            grand_total=Decimal("3540.00"),
+            payment_status="Paid",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.inv_last_month,
+            product=self.product,
+            quantity=1,
+            unit_price=Decimal("3000.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("540.00"),
+            total_price=Decimal("3540.00"),
+        )
+        Invoice.objects.filter(id=self.inv_last_month.id).update(invoice_date=last_month_dt)
+
+    def test_form_validation_rules(self):
+        from billing.forms import InvoiceReportFilterForm
+
+        # Valid date range
+        form_ok = InvoiceReportFilterForm(
+            data={
+                "period": "custom",
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-03",
+                "status": "Paid",
+                "customer": str(self.cust_alpha.id),
+                "report_type": "sales",
+                "output_format": "preview",
+            }
+        )
+        self.assertTrue(form_ok.is_valid())
+
+        # Reversed date range rejected
+        form_rev = InvoiceReportFilterForm(
+            data={"period": "custom", "start_date": "2026-12-10", "end_date": "2026-12-01"}
+        )
+        self.assertFalse(form_rev.is_valid())
+        self.assertIn("From Date cannot be later than To Date.", form_rev.errors["start_date"])
+
+        # Custom period with empty dates rejected
+        form_empty_custom = InvoiceReportFilterForm(data={"period": "custom"})
+        self.assertFalse(form_empty_custom.is_valid())
+        self.assertIn(
+            "Please select at least a From Date or To Date for a custom date range.",
+            form_empty_custom.errors["start_date"],
+        )
+
+    def test_access_control_for_invoice_report_and_admin_pdf(self):
+        # Anonymous user redirected
+        res_anon = self.client.get(self.report_url)
+        self.assertEqual(res_anon.status_code, 302)
+        self.assertTrue(res_anon.url.startswith("/?next="))
+
+        # Distributor can access invoice_report
+        self.client.force_login(self.distributor)
+        res_dist = self.client.get(self.report_url)
+        self.assertEqual(res_dist.status_code, 200)
+        self.assertIn("Invoice Report Generation Form", res_dist.content.decode("utf-8"))
+
+        # Distributor cannot access admin_reports_pdf
+        res_admin_pdf_blocked = self.client.get(self.admin_pdf_url)
+        self.assertRedirects(res_admin_pdf_blocked, reverse("admin_login"))
+
+    def test_date_range_customer_and_last_month_filtering(self):
+        self.client.force_login(self.distributor)
+
+        # Custom range for today only -> only INV-GEN-101
+        today_str = timezone.localdate().isoformat()
+        res_today = self.client.get(
+            f"{self.report_url}?period=custom&start_date={today_str}&end_date={today_str}&output_format=preview"
+        )
+        self.assertEqual(res_today.status_code, 200)
+        html_today = res_today.content.decode("utf-8")
+        self.assertIn("INV-GEN-101", html_today)
+        self.assertNotIn("INV-GEN-102", html_today)
+        self.assertEqual(res_today.context["summary"]["total_invoices"], 1)
+
+        # Filter by last_month -> includes INV-GEN-103 and excludes INV-GEN-101
+        res_last_month = self.client.get(f"{self.report_url}?period=last_month")
+        self.assertEqual(res_last_month.status_code, 200)
+        html_lm = res_last_month.content.decode("utf-8")
+        self.assertIn("INV-GEN-103", html_lm)
+        self.assertNotIn("INV-GEN-101", html_lm)
+
+        # Filter by customer=cust_beta -> only INV-GEN-102
+        res_cust = self.client.get(f"{self.report_url}?customer={self.cust_beta.id}")
+        self.assertEqual(res_cust.status_code, 200)
+        html_cust = res_cust.content.decode("utf-8")
+        self.assertIn("INV-GEN-102", html_cust)
+        self.assertNotIn("INV-GEN-101", html_cust)
+
+        # Reversed date range with output_format=pdf stays on page with error
+        res_bad = self.client.get(
+            f"{self.report_url}?period=custom&start_date=2026-12-10&end_date=2026-12-01&output_format=pdf"
+        )
+        self.assertEqual(res_bad.status_code, 200)
+        self.assertIn("From Date cannot be later than To Date.", res_bad.content.decode("utf-8"))
+
+    def test_csv_and_pdf_generation_from_report_form(self):
+        self.client.force_login(self.distributor)
+        today_str = timezone.localdate().isoformat()
+
+        # Filtered CSV export
+        res_csv = self.client.get(
+            f"{self.report_url}?period=custom&start_date={today_str}&end_date={today_str}&report_type=sales&output_format=csv"
+        )
+        self.assertEqual(res_csv.status_code, 200)
+        self.assertIn("text/csv", res_csv["Content-Type"])
+        csv_body = res_csv.content.decode("utf-8")
+        self.assertIn("INV-GEN-101", csv_body)
+        self.assertNotIn("INV-GEN-102", csv_body)
+
+        # Filtered PDF export
+        res_pdf = self.client.get(
+            f"{self.report_url}?period=custom&start_date={today_str}&end_date={today_str}&report_type=sales&output_format=pdf"
+        )
+        self.assertEqual(res_pdf.status_code, 200)
+        self.assertEqual(res_pdf["Content-Type"], "application/pdf")
+        self.assertTrue(res_pdf.content.startswith(b"%PDF"))
+
+        # Admin PDF export across report types
+        self.client.force_login(self.admin)
+        for rtype in ["sales", "gst", "products", "customers"]:
+            res_admin_pdf = self.client.get(f"{self.admin_pdf_url}?type={rtype}")
+            self.assertEqual(res_admin_pdf.status_code, 200)
+            self.assertEqual(res_admin_pdf["Content-Type"], "application/pdf")
+            self.assertTrue(res_admin_pdf.content.startswith(b"%PDF"))
+
+        # Admin dashboard renders the date-range report generation form
+        res_dash = self.client.get(reverse("admin_dashboard"))
+        self.assertEqual(res_dash.status_code, 200)
+        dash_html = res_dash.content.decode("utf-8")
+        self.assertIn('aria-label="Filter Invoices by Date Range"', dash_html)
+        self.assertIn("Generate Report", dash_html)

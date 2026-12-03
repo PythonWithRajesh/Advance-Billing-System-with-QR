@@ -26,6 +26,7 @@ PERIOD_CHOICES = [
     ("7d", "Last 7 Days"),
     ("30d", "Last 30 Days"),
     ("month", "This Month"),
+    ("last_month", "Last Month"),
     ("custom", "Custom Range"),
 ]
 
@@ -35,6 +36,12 @@ REPORT_TYPES = {
     "products": "Product Performance & Inventory Report",
     "customers": "Customer Billing Ledger Report",
 }
+
+OUTPUT_FORMAT_CHOICES = [
+    ("preview", "On-Screen Report"),
+    ("csv", "Download CSV"),
+    ("pdf", "Download PDF"),
+]
 
 _ZERO = Decimal("0.00")
 _MONEY_FIELD = DecimalField(max_digits=14, decimal_places=2)
@@ -57,9 +64,22 @@ def _parse_iso_date(raw_value):
     return datetime.strptime(raw_value.strip(), "%Y-%m-%d").date()
 
 
+def _format_date_range_label(period, start_date, end_date):
+    """Build a human-readable label for the selected reporting date range."""
+    if start_date and end_date:
+        if start_date == end_date:
+            return start_date.strftime("%d %b %Y")
+        return f"{start_date.strftime('%d %b %Y')} - {end_date.strftime('%d %b %Y')}"
+    if start_date:
+        return f"From {start_date.strftime('%d %b %Y')}"
+    if end_date:
+        return f"Up to {end_date.strftime('%d %b %Y')}"
+    return dict(PERIOD_CHOICES).get(period, "All Time")
+
+
 def parse_report_filters(params=None):
     """
-    Parse and validate query parameters for admin reports.
+    Parse and validate query parameters for invoice and admin reports.
     Returns a normalized filter dict with `filter_errors`.
     """
     params = params or {}
@@ -67,8 +87,11 @@ def parse_report_filters(params=None):
     raw_start = (params.get("start_date") or "").strip()
     raw_end = (params.get("end_date") or "").strip()
     raw_status = (params.get("status") or "").strip()
+    raw_customer = (params.get("customer") or "").strip()
     raw_category = (params.get("category") or "").strip()
     search_query = (params.get("search") or "").strip()
+    raw_report_type = (params.get("report_type") or params.get("type") or "sales").strip().lower()
+    raw_output_format = (params.get("output_format") or "preview").strip().lower()
 
     filter_errors = []
     valid_periods = {choice[0] for choice in PERIOD_CHOICES}
@@ -90,8 +113,17 @@ def parse_report_filters(params=None):
     elif period == "month":
         start_date = today.replace(day=1)
         end_date = today
-    elif raw_start or raw_end:
+    elif period == "last_month":
+        first_of_this_month = today.replace(day=1)
+        last_of_prev_month = first_of_this_month - timedelta(days=1)
+        start_date = last_of_prev_month.replace(day=1)
+        end_date = last_of_prev_month
+    elif period == "custom" or raw_start or raw_end:
         period = "custom"
+        if not raw_start and not raw_end:
+            filter_errors.append(
+                "Please select at least a From Date or To Date for a custom date range."
+            )
         try:
             start_date = _parse_iso_date(raw_start)
         except ValueError:
@@ -111,10 +143,26 @@ def parse_report_filters(params=None):
     if raw_status and not status:
         filter_errors.append(f"Ignored unrecognized payment status '{raw_status}'.")
 
+    customer_id = None
+    customer_obj = None
+    if raw_customer:
+        if raw_customer.isdigit():
+            customer_obj = Customer.objects.filter(id=int(raw_customer)).first()
+            if customer_obj:
+                customer_id = customer_obj.id
+            else:
+                filter_errors.append("Selected customer was not found.")
+        else:
+            filter_errors.append("Invalid customer selection.")
+
     valid_categories = {choice[0] for choice in Product.CATEGORY_CHOICES}
     category = raw_category if raw_category in valid_categories else ""
     if raw_category and not category:
         filter_errors.append(f"Ignored unrecognized product category '{raw_category}'.")
+
+    report_type = raw_report_type if raw_report_type in REPORT_TYPES else "sales"
+    valid_formats = {choice[0] for choice in OUTPUT_FORMAT_CHOICES}
+    output_format = raw_output_format if raw_output_format in valid_formats else "preview"
 
     return {
         "period": period,
@@ -122,9 +170,15 @@ def parse_report_filters(params=None):
         "end_date": end_date,
         "start_date_str": start_date.isoformat() if start_date else raw_start,
         "end_date_str": end_date.isoformat() if end_date else raw_end,
+        "date_range_label": _format_date_range_label(period, start_date, end_date),
         "status": status,
+        "customer": str(customer_id) if customer_id else "",
+        "customer_id": customer_id,
+        "customer_name": customer_obj.name if customer_obj else "",
         "category": category,
         "search": search_query,
+        "report_type": report_type,
+        "output_format": output_format,
         "filter_errors": filter_errors,
     }
 
@@ -141,7 +195,7 @@ def _apply_date_bounds(queryset, start_date, end_date):
 
 
 def get_filtered_invoices(filters):
-    """Return Invoice queryset filtered by date bounds, status, category, and search."""
+    """Return Invoice queryset filtered by date bounds, status, customer, category, and search."""
     queryset = (
         Invoice.objects.select_related("customer")
         .prefetch_related("items__product")
@@ -155,6 +209,8 @@ def get_filtered_invoices(filters):
     )
     if filters.get("status"):
         queryset = queryset.filter(payment_status=filters["status"])
+    if filters.get("customer_id"):
+        queryset = queryset.filter(customer_id=filters["customer_id"])
     if filters.get("category"):
         queryset = queryset.filter(items__product__category=filters["category"]).distinct()
     search = filters.get("search")
@@ -429,6 +485,10 @@ def build_admin_report_data(params=None, invoice_limit=None):
         "inventory_value": inventory_stats["inventory_value"] or _ZERO,
     }
 
+    customer_choices = list(
+        Customer.objects.order_by("name").values("id", "name", "phone")
+    )
+
     return {
         "filters": filters,
         "summary": summary,
@@ -442,6 +502,8 @@ def build_admin_report_data(params=None, invoice_limit=None):
         "period_choices": PERIOD_CHOICES,
         "payment_status_choices": Invoice.PAYMENT_STATUS_CHOICES,
         "category_choices": Product.CATEGORY_CHOICES,
+        "customer_choices": customer_choices,
+        "output_format_choices": OUTPUT_FORMAT_CHOICES,
         "low_stock_threshold": LOW_STOCK_THRESHOLD,
     }
 
@@ -572,4 +634,33 @@ def build_csv_response(report_type, report_data):
                 ]
             )
 
+    return response
+
+
+def build_pdf_response(report_type, report_data, download=True):
+    """Render a filtered invoice/admin report dataset as a downloadable PDF HttpResponse."""
+    from .utils import render_to_pdf
+
+    normalized_type = (report_type or "sales").strip().lower()
+    if normalized_type not in REPORT_TYPES:
+        normalized_type = "sales"
+
+    today_str = timezone.localdate().isoformat()
+    filename = f"advance_billing_{normalized_type}_report_{today_str}.pdf"
+
+    pdf_bytes = render_to_pdf(
+        "invoice_report_pdf.html",
+        {
+            **report_data,
+            "report_type": normalized_type,
+            "report_title": REPORT_TYPES[normalized_type],
+            "generated_at": timezone.localtime(timezone.now()),
+        },
+    )
+    if not pdf_bytes:
+        return None
+
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    disposition = "attachment" if download else "inline"
+    response["Content-Disposition"] = f'{disposition}; filename="{filename}"'
     return response

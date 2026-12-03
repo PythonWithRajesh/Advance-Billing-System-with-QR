@@ -48,6 +48,12 @@ urlpatterns = [
         name="admin_reports_export"
     ),
 
+    path(
+        "admin-reports/export/pdf/",
+        views.admin_reports_pdf,
+        name="admin_reports_pdf"
+    ),
+
     # Distributor
     path(
         "distributor-login/",
@@ -250,6 +256,11 @@ urlpatterns = [
         "invoices/",
         views.invoice_list,
         name="invoice_list",
+    ),
+    path(
+        "invoices/report/",
+        views.invoice_report,
+        name="invoice_report",
     ),
     path(
         "invoices/create/",

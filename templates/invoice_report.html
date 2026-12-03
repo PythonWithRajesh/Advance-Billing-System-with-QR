@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Report Generator | Advance Billing System</title>
+
+    <style>
+        :root {
+            --brand-dark: {% if request.user.is_superuser %}#0f172a{% else %}#022c22{% endif %};
+            --accent: {% if request.user.is_superuser %}#2563eb{% else %}#047857{% endif %};
+            --accent-hover: {% if request.user.is_superuser %}#1d4ed8{% else %}#065f46{% endif %};
+            --bg-page: {% if request.user.is_superuser %}#f8fafc{% else %}#f3f7f5{% endif %};
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--brand-dark);
+            color: #ffffff;
+            padding: 15px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+        }
+
+        .navbar .brand {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .navbar .brand span {
+            color: #34d399;
+        }
+
+        .navbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 7px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .btn-logout {
+            background: #dc2626;
+            color: #ffffff;
+            padding: 8px 15px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .btn-logout:hover {
+            background: #b91c1c;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1240px;
+            margin: 30px auto 60px;
+            padding: 0 20px;
+        }
+
+        .messages {
+            margin-bottom: 18px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .page-header h1 {
+            font-size: 27px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: var(--text-main);
+            border: 1px solid #cbd5e1;
+            padding: 9px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--brand-dark);
+            background: #f8fafc;
+        }
+
+        /* Generator Form Card */
+        .generator-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+        }
+
+        .generator-head {
+            background: var(--brand-dark);
+            color: #ffffff;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .generator-head h2 {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .generator-head span {
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .generator-body {
+            padding: 22px 24px;
+        }
+
+        .preset-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .preset-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-right: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .preset-btn {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: #ffffff;
+        }
+
+        .preset-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-group.span-2 {
+            grid-column: span 2;
+        }
+
+        .field-group label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #475569;
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #f8fafc;
+            color: #0f172a;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+        .field-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .field-error {
+            font-size: 12px;
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .client-error-banner {
+            display: none;
+            margin-top: 14px;
+            padding: 11px 14px;
+            border-radius: 8px;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .client-error-banner.show {
+            display: block;
+        }
+
+        .form-footer {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .active-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .summary-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn-generate {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-generate:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-csv {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-csv:hover {
+            background: #d1fae5;
+        }
+
+        .btn-pdf {
+            background: #eef2ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-pdf:hover {
+            background: #e0e7ff;
+        }
+
+        /* KPI Summary */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+
+        .kpi-card.blue { border-top: 3px solid #2563eb; }
+        .kpi-card.green { border-top: 3px solid #16a34a; }
+        .kpi-card.purple { border-top: 3px solid #7c3aed; }
+        .kpi-card.amber { border-top: 3px solid #d97706; }
+
+        .kpi-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            display: block;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #475569;
+        }
+
+        /* Results Card */
+        .results-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+
+        .results-header {
+            padding: 16px 22px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .results-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .results-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            padding: 11px 14px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pill-paid { background: #dcfce7; color: #166534; }
+        .pill-pending { background: #fef3c7; color: #92400e; }
+        .pill-cancelled { background: #fee2e2; color: #991b1b; }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 22px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-color);
+            font-size: 13px;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .page-links {
+            display: flex;
+            gap: 6px;
+        }
+
+        .page-btn {
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            color: var(--text-main);
+            background: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 960px) {
+            .form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .field-group.span-2 {
+                grid-column: span 1;
+            }
+            .navbar {
+                padding: 14px 16px;
+            }
+            .container {
+                margin: 20px auto 40px;
+                padding: 0 14px;
+            }
+        }
+
+        @media print {
+            .navbar, .generator-card, .header-actions, .pagination {
+                display: none !important;
+            }
+            body {
+                background: #ffffff;
+            }
+            .container {
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="{% if request.user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'distributor_dashboard' %}{% endif %}" class="brand">
+            Advance <span>Billing</span>
+        </a>
+        <div class="navbar-actions">
+            {% if request.user.is_superuser %}
+            <a href="{% url 'admin_dashboard' %}" class="nav-link">Dashboard</a>
+            <a href="{% url 'admin_reports' %}" class="nav-link">Admin Reports</a>
+            {% else %}
+            <a href="{% url 'distributor_dashboard' %}" class="nav-link">Dashboard</a>
+            {% endif %}
+            <a href="{% url 'invoice_list' %}" class="nav-link">Invoices</a>
+            <a href="{% url 'invoice_report' %}" class="nav-link active">Invoice Reports</a>
+            <a href="{% url 'customer_list' %}" class="nav-link">Customers</a>
+            <a href="{% url 'product_list' %}" class="nav-link">Products</a>
+            <a href="{% url 'user_logout' %}" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="page-header">
+            <div>
+                <h1>Invoice Report Generation Form</h1>
+                <p>Filter invoices by custom date range or preset period, inspect billing totals, and export CSV or PDF statements.</p>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'invoice_list' %}" class="btn-outline">← Back to Invoices</a>
+                <button type="button" onclick="window.print()" class="btn-outline">Print View</button>
+            </div>
+        </div>
+
+        <!-- Report Generation Form -->
+        <section class="generator-card" aria-label="Invoice Report Generation Form">
+            <div class="generator-head">
+                <h2>Configure Invoice Report Parameters</h2>
+                <span>Inclusive date range filter • Instant Preview, CSV &amp; PDF</span>
+            </div>
+
+            <div class="generator-body">
+                <div class="preset-strip" role="group" aria-label="Quick Date Range Presets">
+                    <span class="preset-label">Date Presets:</span>
+                    {% for period_key, period_label in period_choices %}
+                    <button type="button"
+                            class="preset-btn {% if filters.period == period_key %}active{% endif %}"
+                            data-period="{{ period_key }}">
+                        {{ period_label }}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <form id="invoiceReportForm" method="get" action="{% url 'invoice_report' %}" novalidate>
+                    <input type="hidden" name="period" id="id_period" value="{{ filters.period }}">
+
+                    <div class="form-grid">
+                        <div class="field-group">
+                            <label for="id_start_date">From Date</label>
+                            {{ form.start_date }}
+                            {% if form.start_date.errors %}
+                            <span class="field-error">{{ form.start_date.errors.0 }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="field-group">
+                            <label for="id_end_date">To Date</label>
+                            {{ form.end_date }}
+                            {% if form.end_date.errors %}
+                            <span class="field-error">{{ form.end_date.errors.0 }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="field-group">
+                            <label for="id_status">Payment Status</label>
+                            {{ form.status }}
+                        </div>
+
+                        <div class="field-group">
+                            <label for="id_customer">Customer</label>
+                            {{ form.customer }}
+                        </div>
+
+                        <div class="field-group">
+                            <label for="id_category">Product Category</label>
+                            {{ form.category }}
+                        </div>
+
+                        <div class="field-group">
+                            <label for="id_report_type">Report Type</label>
+                            {{ form.report_type }}
+                        </div>
+
+                        <div class="field-group span-2">
+                            <label for="id_search">Search Invoice # / Customer / Phone</label>
+                            {{ form.search }}
+                        </div>
+                    </div>
+
+                    <div id="dateValidationError" class="client-error-banner" role="alert"></div>
+
+                    <div class="form-footer">
+                        <div class="active-summary">
+                            <span class="summary-chip">Range: {{ filters.date_range_label }}</span>
+                            {% if filters.status %}
+                            <span class="summary-chip">Status: {{ filters.status }}</span>
+                            {% endif %}
+                            {% if filters.customer_name %}
+                            <span class="summary-chip">Customer: {{ filters.customer_name }}</span>
+                            {% endif %}
+                            {% if filters.category %}
+                            <span class="summary-chip">Category: {{ filters.category }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="action-row">
+                            <button type="submit" name="output_format" value="preview" class="btn-generate">
+                                Generate Report
+                            </button>
+                            <button type="submit" name="output_format" value="csv" class="btn-csv">
+                                Export CSV
+                            </button>
+                            <button type="submit" name="output_format" value="pdf" class="btn-pdf">
+                                Export PDF
+                            </button>
+                            <a href="{% url 'invoice_report' %}" class="btn-outline">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Summary KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card blue">
+                <span class="kpi-label">Active Billed Revenue</span>
+                <span class="kpi-value">₹{{ summary.billed_revenue|floatformat:2 }}</span>
+                <span class="kpi-sub">{{ summary.active_invoices_count }} active of {{ summary.total_invoices }} matching</span>
+            </div>
+            <div class="kpi-card green">
+                <span class="kpi-label">Collected (Paid)</span>
+                <span class="kpi-value">₹{{ summary.paid_revenue|floatformat:2 }}</span>
+                <span class="kpi-sub">{{ summary.paid_count }} paid ({{ summary.collection_rate }}% collected)</span>
+            </div>
+            <div class="kpi-card purple">
+                <span class="kpi-label">GST Collected</span>
+                <span class="kpi-value">₹{{ summary.gst_collected|floatformat:2 }}</span>
+                <span class="kpi-sub">Taxable subtotal: ₹{{ summary.subtotal_amount|floatformat:2 }}</span>
+            </div>
+            <div class="kpi-card amber">
+                <span class="kpi-label">Pending Receivables</span>
+                <span class="kpi-value">₹{{ summary.pending_revenue|floatformat:2 }}</span>
+                <span class="kpi-sub">{{ summary.pending_count }} pending • {{ summary.cancelled_count }} cancelled</span>
+            </div>
+        </div>
+
+        <!-- Generated Report Table -->
+        <div class="results-card">
+            <div class="results-header">
+                <div>
+                    <h3>{{ report_title }}</h3>
+                    <span class="results-sub">Showing results for {{ filters.date_range_label }}</span>
+                </div>
+                <span class="results-sub">{{ summary.total_invoices }} matching invoice(s)</span>
+            </div>
+
+            {% if active_report_type == "customers" %}
+                {% if customer_ledger %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Phone</th>
+                                <th>Location</th>
+                                <th class="text-right">Invoices</th>
+                                <th class="text-right">Paid</th>
+                                <th class="text-right">Pending</th>
+                                <th class="text-right">Total Billed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cust in customer_ledger %}
+                            <tr>
+                                <td><strong>{{ cust.customer__name }}</strong><br><span style="font-size:12px;color:#64748b;">{{ cust.customer__email }}</span></td>
+                                <td>{{ cust.customer__phone }}</td>
+                                <td>{{ cust.customer__city }}, {{ cust.customer__state }}</td>
+                                <td class="text-right">{{ cust.invoice_count }}</td>
+                                <td class="text-right" style="color:#166534;">₹{{ cust.paid_amount|floatformat:2 }}</td>
+                                <td class="text-right" style="color:#b45309;">₹{{ cust.pending_amount|floatformat:2 }}</td>
+                                <td class="text-right"><strong>₹{{ cust.total_billed|floatformat:2 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No customer billing records match the selected date range and filters.</div>
+                {% endif %}
+            {% elif active_report_type == "products" %}
+                {% if product_performance %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th class="text-right">Unit Price</th>
+                                <th class="text-right">GST %</th>
+                                <th class="text-right">Stock</th>
+                                <th class="text-right">Units Sold</th>
+                                <th class="text-right">Tax Collected</th>
+                                <th class="text-right">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in product_performance %}
+                            <tr>
+                                <td><strong>{{ item.name }}</strong></td>
+                                <td>{{ item.category }}</td>
+                                <td class="text-right">₹{{ item.price|floatformat:2 }}</td>
+                                <td class="text-right">{{ item.gst_rate|floatformat:2 }}%</td>
+                                <td class="text-right">{{ item.stock }}</td>
+                                <td class="text-right">{{ item.units_sold }}</td>
+                                <td class="text-right">₹{{ item.tax_collected|floatformat:2 }}</td>
+                                <td class="text-right"><strong>₹{{ item.revenue|floatformat:2 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No product records match the selected filters.</div>
+                {% endif %}
+            {% else %}
+                {% if page_obj %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Items Summary</th>
+                                <th class="text-right">Subtotal</th>
+                                <th class="text-right">GST</th>
+                                <th class="text-right">Grand Total</th>
+                                <th>Status</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inv in page_obj %}
+                            <tr>
+                                <td><strong>{{ inv.invoice_number }}</strong></td>
+                                <td>{{ inv.formatted_date }}</td>
+                                <td>
+                                    <strong>{{ inv.customer_name }}</strong><br>
+                                    <span style="font-size:12px;color:#64748b;">{{ inv.customer.phone }}</span>
+                                </td>
+                                <td>{{ inv.product_summary }}</td>
+                                <td class="text-right">₹{{ inv.subtotal|floatformat:2 }}</td>
+                                <td class="text-right">₹{{ inv.gst_amount|floatformat:2 }}</td>
+                                <td class="text-right"><strong>₹{{ inv.grand_total|floatformat:2 }}</strong></td>
+                                <td>
+                                    <span class="pill {% if inv.payment_status == 'Paid' %}pill-paid{% elif inv.payment_status == 'Pending' %}pill-pending{% else %}pill-cancelled{% endif %}">
+                                        {{ inv.payment_status }}
+                                    </span>
+                                </td>
+                                <td class="text-right">
+                                    <a href="{% url 'invoice_detail' inv.id %}" class="btn-outline" style="padding:4px 10px;font-size:12px;">View</a>
+                                    <a href="{% url 'invoice_pdf' inv.id %}" class="btn-outline" style="padding:4px 10px;font-size:12px;">PDF</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if page_obj.paginator.num_pages > 1 %}
+                <div class="pagination">
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ summary.total_invoices }} invoices)</span>
+                    <div class="page-links">
+                        {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="page-btn">Previous</a>
+                        {% endif %}
+                        {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if filter_query_string %}&{{ filter_query_string }}{% endif %}" class="page-btn">Next</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="empty-state">No invoices found for the selected date range and filters.</div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById("invoiceReportForm");
+            const periodInput = document.getElementById("id_period");
+            const startInput = document.getElementById("id_start_date");
+            const endInput = document.getElementById("id_end_date");
+            const errorBanner = document.getElementById("dateValidationError");
+            const presetButtons = document.querySelectorAll(".preset-btn");
+
+            function toIsoDate(d) {
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, "0");
+                const day = String(d.getDate()).padStart(2, "0");
+                return `${year}-${month}-${day}`;
+            }
+
+            function setActivePreset(periodKey) {
+                periodInput.value = periodKey;
+                presetButtons.forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.period === periodKey);
+                });
+            }
+
+            function syncMinMaxConstraints() {
+                if (startInput.value) {
+                    endInput.min = startInput.value;
+                } else {
+                    endInput.removeAttribute("min");
+                }
+                if (endInput.value) {
+                    startInput.max = endInput.value;
+                } else {
+                    startInput.removeAttribute("max");
+                }
+            }
+
+            function showError(msg) {
+                if (msg) {
+                    errorBanner.textContent = msg;
+                    errorBanner.classList.add("show");
+                } else {
+                    errorBanner.textContent = "";
+                    errorBanner.classList.remove("show");
+                }
+            }
+
+            presetButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const key = btn.dataset.period;
+                    const today = new Date();
+                    let start = "";
+                    let end = "";
+
+                    if (key === "today") {
+                        start = toIsoDate(today);
+                        end = start;
+                    } else if (key === "7d") {
+                        const d = new Date(today);
+                        d.setDate(d.getDate() - 6);
+                        start = toIsoDate(d);
+                        end = toIsoDate(today);
+                    } else if (key === "30d") {
+                        const d = new Date(today);
+                        d.setDate(d.getDate() - 29);
+                        start = toIsoDate(d);
+                        end = toIsoDate(today);
+                    } else if (key === "month") {
+                        const first = new Date(today.getFullYear(), today.getMonth(), 1);
+                        start = toIsoDate(first);
+                        end = toIsoDate(today);
+                    } else if (key === "last_month") {
+                        const firstPrev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                        const lastPrev = new Date(today.getFullYear(), today.getMonth(), 0);
+                        start = toIsoDate(firstPrev);
+                        end = toIsoDate(lastPrev);
+                    } else if (key === "all") {
+                        start = "";
+                        end = "";
+                    } else if (key === "custom") {
+                        setActivePreset("custom");
+                        showError("");
+                        startInput.focus();
+                        return;
+                    }
+
+                    startInput.value = start;
+                    endInput.value = end;
+                    setActivePreset(key);
+                    syncMinMaxConstraints();
+                    showError("");
+                });
+            });
+
+            [startInput, endInput].forEach((input) => {
+                input.addEventListener("change", () => {
+                    setActivePreset("custom");
+                    syncMinMaxConstraints();
+                    if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                        showError("From Date cannot be later than To Date.");
+                    } else {
+                        showError("");
+                    }
+                });
+            });
+
+            form.addEventListener("submit", (event) => {
+                const startVal = startInput.value.trim();
+                const endVal = endInput.value.trim();
+                if (periodInput.value === "custom" && !startVal && !endVal) {
+                    event.preventDefault();
+                    showError("Please select at least a From Date or To Date for a custom date range.");
+                    return;
+                }
+                if (startVal && endVal && startVal > endVal) {
+                    event.preventDefault();
+                    showError("From Date cannot be later than To Date.");
+                    return;
+                }
+                showError("");
+            });
+
+            syncMinMaxConstraints();
+        })();
+    </script>
+
+</body>
+</html>
