@@ -386,10 +386,12 @@ def admin_reports(request):
             initial={"period": "all", "report_type": "sales", "output_format": "preview"}
         )
     )
+    if has_query:
+        form.is_valid()
 
     output_format = report_data["filters"]["output_format"]
     report_type = report_data["filters"]["report_type"]
-    if not report_data["filters"]["filter_errors"]:
+    if not report_data["filters"]["filter_errors"] and (not has_query or form.is_valid()):
         if output_format == "csv":
             return build_csv_response(report_type, report_data)
         if output_format == "pdf":
@@ -431,6 +433,10 @@ def admin_reports_export(request):
 
     report_type = request.GET.get("type") or request.GET.get("report_type") or "sales"
     report_data = build_admin_report_data(request.GET)
+    if report_data["filters"]["filter_errors"]:
+        for err in report_data["filters"]["filter_errors"]:
+            messages.error(request, err)
+        return redirect("admin_reports")
     return build_csv_response(report_type, report_data)
 
 

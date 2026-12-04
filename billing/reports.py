@@ -1,4 +1,5 @@
 import csv
+import re
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -59,15 +60,23 @@ def _safe_csv_cell(value):
     return text
 
 
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def _parse_iso_date(raw_value):
-    """Parse a YYYY-MM-DD string into a date object, or return None if blank."""
+    """Parse a strict YYYY-MM-DD string into a date object, or return None if blank."""
     if not raw_value:
         return None
-    return datetime.strptime(raw_value.strip(), "%Y-%m-%d").date()
+    cleaned = raw_value.strip()
+    if not _ISO_DATE_RE.match(cleaned):
+        raise ValueError("Invalid date format. Use YYYY-MM-DD.")
+    return datetime.strptime(cleaned, "%Y-%m-%d").date()
 
 
-def _format_date_range_label(period, start_date, end_date):
+def _format_date_range_label(period, start_date, end_date, has_date_error=False):
     """Build a human-readable label for the selected reporting date range."""
+    if has_date_error:
+        return "Invalid Date Range"
     if start_date and end_date:
         if start_date == end_date:
             return start_date.strftime("%d %b %Y")
@@ -96,8 +105,14 @@ def parse_report_filters(params=None):
     raw_output_format = (params.get("output_format") or "preview").strip().lower()
 
     filter_errors = []
+    has_date_error = False
     valid_periods = {choice[0] for choice in PERIOD_CHOICES}
-    period = raw_period if raw_period in valid_periods else "all"
+    if raw_period and raw_period not in valid_periods:
+        filter_errors.append(f"Invalid date range preset '{raw_period}'.")
+        has_date_error = True
+        period = "all"
+    else:
+        period = raw_period if raw_period in valid_periods else "all"
 
     today = timezone.localdate()
     start_date = None
@@ -126,17 +141,23 @@ def parse_report_filters(params=None):
             filter_errors.append(
                 "Please select at least a From Date or To Date for a custom date range."
             )
+            has_date_error = True
         try:
             start_date = _parse_iso_date(raw_start)
         except ValueError:
             filter_errors.append("Invalid From Date format. Use YYYY-MM-DD.")
+            has_date_error = True
         try:
             end_date = _parse_iso_date(raw_end)
         except ValueError:
             filter_errors.append("Invalid To Date format. Use YYYY-MM-DD.")
+            has_date_error = True
 
         if start_date and end_date and start_date > end_date:
             filter_errors.append("From Date cannot be later than To Date.")
+            has_date_error = True
+
+        if has_date_error:
             start_date = None
             end_date = None
 
@@ -172,7 +193,10 @@ def parse_report_filters(params=None):
         "end_date": end_date,
         "start_date_str": start_date.isoformat() if start_date else raw_start,
         "end_date_str": end_date.isoformat() if end_date else raw_end,
-        "date_range_label": _format_date_range_label(period, start_date, end_date),
+        "date_range_label": _format_date_range_label(
+            period, start_date, end_date, has_date_error=has_date_error
+        ),
+        "has_date_error": has_date_error,
         "status": status,
         "customer": str(customer_id) if customer_id else "",
         "customer_id": customer_id,
@@ -198,6 +222,9 @@ def _apply_date_bounds(queryset, start_date, end_date):
 
 def get_filtered_invoices(filters):
     """Return Invoice queryset filtered by date bounds, status, customer, category, and search."""
+    if filters.get("has_date_error"):
+        return Invoice.objects.none()
+
     queryset = (
         Invoice.objects.select_related("customer")
         .prefetch_related("items__product")

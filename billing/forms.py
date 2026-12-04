@@ -94,7 +94,13 @@ class InvoiceReportFilterForm(forms.Form):
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
 
-        if period == "custom" and not start_date and not end_date and not self.errors:
+        if (
+            period == "custom"
+            and not start_date
+            and not end_date
+            and "start_date" not in self.errors
+            and "end_date" not in self.errors
+        ):
             self.add_error(
                 "start_date",
                 "Please select at least a From Date or To Date for a custom date range.",

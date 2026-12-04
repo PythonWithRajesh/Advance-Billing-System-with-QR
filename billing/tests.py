@@ -2167,3 +2167,96 @@ class InvoiceReportFormTestCase(TestCase):
         )
         self.assertRedirects(res_admin_invalid, reverse("admin_reports"))
         self.assertIn("From Date cannot be later than To Date.", res_admin_invalid.content.decode("utf-8"))
+
+    def test_empty_date_selection_and_invalid_range_validation(self):
+        from billing.forms import InvoiceReportFilterForm
+        from billing.reports import build_admin_report_data, parse_report_filters
+
+        # Form validation: empty custom dates still flagged even if another field is invalid
+        form_empty_with_bad_status = InvoiceReportFilterForm(
+            data={"period": "custom", "status": "UnknownStatus"}
+        )
+        self.assertFalse(form_empty_with_bad_status.is_valid())
+        self.assertIn(
+            "Please select at least a From Date or To Date for a custom date range.",
+            form_empty_with_bad_status.errors["start_date"],
+        )
+
+        # Form validation: invalid calendar date / format rejected
+        form_bad_fmt = InvoiceReportFilterForm(
+            data={"period": "custom", "start_date": "2026-02-30", "end_date": "12-01-2026"}
+        )
+        self.assertFalse(form_bad_fmt.is_valid())
+        self.assertIn("Invalid From Date format. Use YYYY-MM-DD.", form_bad_fmt.errors["start_date"])
+        self.assertIn("Invalid To Date format. Use YYYY-MM-DD.", form_bad_fmt.errors["end_date"])
+
+        # Report parser & dataset: invalid/empty dates set has_date_error and return zero rows
+        empty_filters = parse_report_filters({"period": "custom"})
+        self.assertTrue(empty_filters["has_date_error"])
+        self.assertEqual(empty_filters["date_range_label"], "Invalid Date Range")
+        empty_data = build_admin_report_data({"period": "custom"})
+        self.assertEqual(empty_data["summary"]["total_invoices"], 0)
+
+        bad_date_data = build_admin_report_data({"start_date": "2026-02-30", "end_date": "2026-12-01"})
+        self.assertTrue(bad_date_data["filters"]["has_date_error"])
+        self.assertEqual(bad_date_data["summary"]["total_invoices"], 0)
+        self.assertIn("Invalid From Date format. Use YYYY-MM-DD.", bad_date_data["filters"]["filter_errors"])
+
+        bad_preset = parse_report_filters({"period": "next_century"})
+        self.assertTrue(bad_preset["has_date_error"])
+        self.assertIn("Invalid date range preset 'next_century'.", bad_preset["filter_errors"])
+
+        # Distributor report view blocks CSV/PDF downloads on empty custom range
+        self.client.force_login(self.distributor)
+        for fmt in ["preview", "csv", "pdf"]:
+            res_empty = self.client.get(f"{self.report_url}?period=custom&output_format={fmt}")
+            self.assertEqual(res_empty.status_code, 200)
+            self.assertIn("text/html", res_empty["Content-Type"])
+            self.assertIn(
+                "Please select at least a From Date or To Date for a custom date range.",
+                res_empty.content.decode("utf-8"),
+            )
+            self.assertEqual(res_empty.context["summary"]["total_invoices"], 0)
+
+        # Dedicated invoice report PDF endpoint rejects empty custom range and invalid format
+        pdf_url = reverse("invoice_report_pdf")
+        res_pdf_empty = self.client.get(f"{pdf_url}?period=custom", follow=True)
+        self.assertRedirects(res_pdf_empty, self.report_url)
+        self.assertIn(
+            "Please select at least a From Date or To Date for a custom date range.",
+            res_pdf_empty.content.decode("utf-8"),
+        )
+
+        # Admin reports & export endpoints enforce empty/invalid date range validation
+        self.client.force_login(self.admin)
+        admin_reports_url = reverse("admin_reports")
+        admin_export_url = reverse("admin_reports_export")
+
+        res_admin_empty = self.client.get(f"{admin_reports_url}?period=custom&output_format=csv")
+        self.assertEqual(res_admin_empty.status_code, 200)
+        self.assertIn("text/html", res_admin_empty["Content-Type"])
+        self.assertIn(
+            "Please select at least a From Date or To Date for a custom date range.",
+            res_admin_empty.content.decode("utf-8"),
+        )
+
+        res_export_bad = self.client.get(
+            f"{admin_export_url}?start_date=2026-12-10&end_date=2026-12-01",
+            follow=True,
+        )
+        self.assertRedirects(res_export_bad, admin_reports_url)
+        self.assertIn("From Date cannot be later than To Date.", res_export_bad.content.decode("utf-8"))
+
+        res_pdf_admin_empty = self.client.get(f"{self.admin_pdf_url}?period=custom", follow=True)
+        self.assertRedirects(res_pdf_admin_empty, admin_reports_url)
+        self.assertIn(
+            "Please select at least a From Date or To Date for a custom date range.",
+            res_pdf_admin_empty.content.decode("utf-8"),
+        )
+
+        # Admin dashboard form includes custom period marker & client-side validation banner
+        res_dash = self.client.get(reverse("admin_dashboard"))
+        dash_html = res_dash.content.decode("utf-8")
+        self.assertIn('id="dashboardReportForm"', dash_html)
+        self.assertIn('id="dashboardDateValidationError"', dash_html)
+        self.assertIn('<input type="hidden" name="period" value="custom">', dash_html)

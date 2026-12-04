@@ -244,6 +244,19 @@
             background: white;
         }
 
+        .field-input.is-invalid {
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+
+        .field-error {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
         .filter-btns {
             display: flex;
             gap: 8px;
@@ -588,16 +601,22 @@
                 </span>
             </div>
 
-            <form id="adminReportForm" method="get" action="{% url 'admin_reports' %}" class="filter-form">
+            <form id="adminReportForm" method="get" action="{% url 'admin_reports' %}" class="filter-form" novalidate>
                 <input type="hidden" name="tab" value="{{ active_tab }}">
                 <input type="hidden" name="period" id="id_period" value="{{ filters.period }}">
                 <div class="field-group">
                     <label for="id_start_date">From Date</label>
                     <input id="id_start_date" type="date" name="start_date" value="{{ filters.start_date_str }}" class="field-input">
+                    {% if form.start_date.errors %}
+                    <span class="field-error">{{ form.start_date.errors.0 }}</span>
+                    {% endif %}
                 </div>
                 <div class="field-group">
                     <label for="id_end_date">To Date</label>
                     <input id="id_end_date" type="date" name="end_date" value="{{ filters.end_date_str }}" class="field-input">
+                    {% if form.end_date.errors %}
+                    <span class="field-error">{{ form.end_date.errors.0 }}</span>
+                    {% endif %}
                 </div>
                 <div class="field-group">
                     <label for="id_status">Payment Status</label>
@@ -645,7 +664,7 @@
                     <a href="{% url 'admin_reports' %}?tab={{ active_tab }}" class="btn-outline">Reset</a>
                 </div>
             </form>
-            <div id="adminReportDateError" class="alert alert-error" style="display:none;margin-top:12px;margin-bottom:0;"></div>
+            <div id="adminReportDateError" class="alert alert-error" role="alert" style="display:none;margin-top:12px;margin-bottom:0;"></div>
         </div>
 
         <!-- Executive Summary KPIs -->
@@ -997,6 +1016,7 @@
             const startInput = document.getElementById("id_start_date");
             const endInput = document.getElementById("id_end_date");
             const errBox = document.getElementById("adminReportDateError");
+            const periodPills = document.querySelectorAll(".period-pill[data-period]");
             if (!form || !startInput || !endInput) return;
 
             function syncBounds() {
@@ -1006,26 +1026,78 @@
                 else startInput.removeAttribute("max");
             }
 
-            function validateDates() {
-                if (startInput.value && endInput.value && startInput.value > endInput.value) {
-                    errBox.textContent = "From Date cannot be later than To Date.";
+            function setError(msg, invalidInputs = []) {
+                [startInput, endInput].forEach((el) => {
+                    el.classList.remove("is-invalid");
+                    el.removeAttribute("aria-invalid");
+                });
+                if (msg) {
+                    errBox.textContent = msg;
                     errBox.style.display = "block";
+                    invalidInputs.forEach((el) => {
+                        el.classList.add("is-invalid");
+                        el.setAttribute("aria-invalid", "true");
+                    });
+                } else {
+                    errBox.textContent = "";
+                    errBox.style.display = "none";
+                }
+            }
+
+            function validateDates(requireNonEmptyCustom) {
+                if (startInput.validity && startInput.validity.badInput) {
+                    setError("Invalid From Date format. Use YYYY-MM-DD.", [startInput]);
+                    startInput.focus();
                     return false;
                 }
-                errBox.style.display = "none";
+                if (endInput.validity && endInput.validity.badInput) {
+                    setError("Invalid To Date format. Use YYYY-MM-DD.", [endInput]);
+                    endInput.focus();
+                    return false;
+                }
+
+                const startVal = startInput.value.trim();
+                const endVal = endInput.value.trim();
+                if (requireNonEmptyCustom && periodInput && periodInput.value === "custom" && !startVal && !endVal) {
+                    setError(
+                        "Please select at least a From Date or To Date for a custom date range.",
+                        [startInput, endInput]
+                    );
+                    startInput.focus();
+                    return false;
+                }
+                if (startVal && endVal && startVal > endVal) {
+                    setError("From Date cannot be later than To Date.", [startInput, endInput]);
+                    startInput.focus();
+                    return false;
+                }
+                setError("");
                 return true;
             }
+
+            periodPills.forEach((pill) => {
+                if (pill.dataset.period === "custom") {
+                    pill.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        if (periodInput) periodInput.value = "custom";
+                        periodPills.forEach((p) => p.classList.toggle("active", p === pill));
+                        setError("");
+                        startInput.focus();
+                    });
+                }
+            });
 
             [startInput, endInput].forEach((el) => {
                 el.addEventListener("change", () => {
                     if (periodInput) periodInput.value = "custom";
+                    periodPills.forEach((p) => p.classList.toggle("active", p.dataset.period === "custom"));
                     syncBounds();
-                    validateDates();
+                    validateDates(false);
                 });
             });
 
             form.addEventListener("submit", (e) => {
-                if (!validateDates()) {
+                if (!validateDates(true)) {
                     e.preventDefault();
                 }
             });

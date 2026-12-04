@@ -289,6 +289,11 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
 
+        .field-input.is-invalid {
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+
         .field-error {
             font-size: 12px;
             color: #dc2626;
@@ -942,14 +947,55 @@
                 }
             }
 
-            function showError(msg) {
+            function showError(msg, invalidInputs = []) {
+                [startInput, endInput].forEach((el) => {
+                    el.classList.remove("is-invalid");
+                    el.removeAttribute("aria-invalid");
+                });
                 if (msg) {
                     errorBanner.textContent = msg;
                     errorBanner.classList.add("show");
+                    invalidInputs.forEach((el) => {
+                        el.classList.add("is-invalid");
+                        el.setAttribute("aria-invalid", "true");
+                    });
                 } else {
                     errorBanner.textContent = "";
                     errorBanner.classList.remove("show");
                 }
+            }
+
+            function validateInputs(requireNonEmptyCustom) {
+                const startBad = Boolean(startInput.validity && startInput.validity.badInput);
+                const endBad = Boolean(endInput.validity && endInput.validity.badInput);
+                if (startBad) {
+                    showError("Invalid From Date format. Use YYYY-MM-DD.", [startInput]);
+                    startInput.focus();
+                    return false;
+                }
+                if (endBad) {
+                    showError("Invalid To Date format. Use YYYY-MM-DD.", [endInput]);
+                    endInput.focus();
+                    return false;
+                }
+
+                const startVal = startInput.value.trim();
+                const endVal = endInput.value.trim();
+                if (requireNonEmptyCustom && periodInput.value === "custom" && !startVal && !endVal) {
+                    showError(
+                        "Please select at least a From Date or To Date for a custom date range.",
+                        [startInput, endInput]
+                    );
+                    startInput.focus();
+                    return false;
+                }
+                if (startVal && endVal && startVal > endVal) {
+                    showError("From Date cannot be later than To Date.", [startInput, endInput]);
+                    startInput.focus();
+                    return false;
+                }
+                showError("");
+                return true;
             }
 
             presetButtons.forEach((btn) => {
@@ -1003,28 +1049,14 @@
                 input.addEventListener("change", () => {
                     setActivePreset("custom");
                     syncMinMaxConstraints();
-                    if (startInput.value && endInput.value && startInput.value > endInput.value) {
-                        showError("From Date cannot be later than To Date.");
-                    } else {
-                        showError("");
-                    }
+                    validateInputs(false);
                 });
             });
 
             form.addEventListener("submit", (event) => {
-                const startVal = startInput.value.trim();
-                const endVal = endInput.value.trim();
-                if (periodInput.value === "custom" && !startVal && !endVal) {
+                if (!validateInputs(true)) {
                     event.preventDefault();
-                    showError("Please select at least a From Date or To Date for a custom date range.");
-                    return;
                 }
-                if (startVal && endVal && startVal > endVal) {
-                    event.preventDefault();
-                    showError("From Date cannot be later than To Date.");
-                    return;
-                }
-                showError("");
             });
 
             syncMinMaxConstraints();

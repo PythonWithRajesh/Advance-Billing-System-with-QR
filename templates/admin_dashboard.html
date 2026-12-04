@@ -748,8 +748,9 @@
             </div>
 
             <!-- Date-Range Invoice Report Generation Form -->
-            <form method="get" action="{% url 'admin_reports' %}" aria-label="Filter Invoices by Date Range" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
+            <form id="dashboardReportForm" method="get" action="{% url 'admin_reports' %}" aria-label="Filter Invoices by Date Range" novalidate style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
                 <input type="hidden" name="tab" value="invoices">
+                <input type="hidden" name="period" value="custom">
                 <div>
                     <label for="dash_start_date" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">From Date</label>
                     <input id="dash_start_date" type="date" name="start_date" value="{{ filters.start_date_str }}" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:white;">
@@ -780,6 +781,7 @@
                     <button type="submit" name="output_format" value="csv" class="btn-report-outline" style="cursor:pointer;">CSV</button>
                     <button type="submit" name="output_format" value="pdf" class="btn-report-outline" style="cursor:pointer;">PDF</button>
                 </div>
+                <div id="dashboardDateValidationError" class="alert alert-error" role="alert" style="display:none;grid-column:1 / -1;margin-bottom:0;"></div>
             </form>
 
             <!-- Executive KPI Grid -->
@@ -1021,6 +1023,89 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById("dashboardReportForm");
+            const startInput = document.getElementById("dash_start_date");
+            const endInput = document.getElementById("dash_end_date");
+            const errBox = document.getElementById("dashboardDateValidationError");
+            if (!form || !startInput || !endInput || !errBox) return;
+
+            function syncBounds() {
+                if (startInput.value) endInput.min = startInput.value;
+                else endInput.removeAttribute("min");
+                if (endInput.value) startInput.max = endInput.value;
+                else startInput.removeAttribute("max");
+            }
+
+            function setError(msg, invalidInputs = []) {
+                [startInput, endInput].forEach((el) => {
+                    el.style.borderColor = "#cbd5e1";
+                    el.style.background = "white";
+                    el.removeAttribute("aria-invalid");
+                });
+                if (msg) {
+                    errBox.textContent = msg;
+                    errBox.style.display = "block";
+                    invalidInputs.forEach((el) => {
+                        el.style.borderColor = "#dc2626";
+                        el.style.background = "#fef2f2";
+                        el.setAttribute("aria-invalid", "true");
+                    });
+                } else {
+                    errBox.textContent = "";
+                    errBox.style.display = "none";
+                }
+            }
+
+            function validateDates(requireNonEmpty) {
+                if (startInput.validity && startInput.validity.badInput) {
+                    setError("Invalid From Date format. Use YYYY-MM-DD.", [startInput]);
+                    startInput.focus();
+                    return false;
+                }
+                if (endInput.validity && endInput.validity.badInput) {
+                    setError("Invalid To Date format. Use YYYY-MM-DD.", [endInput]);
+                    endInput.focus();
+                    return false;
+                }
+
+                const startVal = startInput.value.trim();
+                const endVal = endInput.value.trim();
+                if (requireNonEmpty && !startVal && !endVal) {
+                    setError(
+                        "Please select at least a From Date or To Date for a custom date range.",
+                        [startInput, endInput]
+                    );
+                    startInput.focus();
+                    return false;
+                }
+                if (startVal && endVal && startVal > endVal) {
+                    setError("From Date cannot be later than To Date.", [startInput, endInput]);
+                    startInput.focus();
+                    return false;
+                }
+                setError("");
+                return true;
+            }
+
+            [startInput, endInput].forEach((el) => {
+                el.addEventListener("change", () => {
+                    syncBounds();
+                    validateDates(false);
+                });
+            });
+
+            form.addEventListener("submit", (e) => {
+                if (!validateDates(true)) {
+                    e.preventDefault();
+                }
+            });
+
+            syncBounds();
+        })();
+    </script>
 
 </body>
 </html>
