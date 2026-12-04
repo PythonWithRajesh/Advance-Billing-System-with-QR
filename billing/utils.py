@@ -1,8 +1,9 @@
 import base64
 import re
 from io import BytesIO
+import cv2
+import numpy as np
 import qrcode
-import zxingcpp
 from django.template.loader import get_template
 from PIL import Image, ImageOps, UnidentifiedImageError
 from xhtml2pdf import pisa
@@ -113,9 +114,44 @@ def _prepare_qr_pil_image(img):
     return img
 
 
+def _decode_qr_with_opencv(prepared_pil_image):
+    """
+    Decode QR codes from a normalized PIL Image using OpenCV's QRCodeDetector.
+    Tries multi-QR detection, single detection, Otsu binarization, border padding,
+    and 2x upscaling fallbacks for tightly cropped or compressed images.
+    """
+    rgb_img = prepared_pil_image.convert("RGB")
+    cv_bgr = cv2.cvtColor(np.array(rgb_img), cv2.COLOR_RGB2BGR)
+    detector = cv2.QRCodeDetector()
+
+    def _run_detector(mat):
+        ok, decoded_info, _, _ = detector.detectAndDecodeMulti(mat)
+        if ok and decoded_info:
+            texts = [text for text in decoded_info if text]
+            if texts:
+                return texts
+        text, _, _ = detector.detectAndDecode(mat)
+        return [text] if text else []
+
+    texts = _run_detector(cv_bgr)
+    if not texts:
+        gray = cv2.cvtColor(cv_bgr, cv2.COLOR_BGR2GRAY)
+        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+        texts = _run_detector(thresh)
+    if not texts:
+        padded = cv2.copyMakeBorder(
+            cv_bgr, 24, 24, 24, 24, cv2.BORDER_CONSTANT, value=(255, 255, 255)
+        )
+        texts = _run_detector(padded)
+        if not texts:
+            upscaled = cv2.resize(padded, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)
+            texts = _run_detector(upscaled)
+    return texts
+
+
 def decode_qr_image_file(uploaded_file):
     """
-    Validate an uploaded image file and decode QR codes using Pillow and zxing-cpp.
+    Validate an uploaded image file and decode QR codes using Pillow and OpenCV.
     Returns (decoded_results: list[dict] | None, status_code: int, error_message: str | None).
     """
     if uploaded_file is None:
@@ -152,22 +188,8 @@ def decode_qr_image_file(uploaded_file):
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
         return None, 400, "Invalid or corrupted image file."
 
-    barcodes = zxingcpp.read_barcodes(prepared, formats=zxingcpp.BarcodeFormat.QRCode)
-    if not barcodes:
-        barcodes = zxingcpp.read_barcodes(
-            prepared,
-            formats=zxingcpp.BarcodeFormat.QRCode,
-            try_denoise=True,
-        )
-    if not barcodes:
-        padded = ImageOps.expand(prepared.convert("RGB"), border=24, fill=(255, 255, 255))
-        barcodes = zxingcpp.read_barcodes(padded, formats=zxingcpp.BarcodeFormat.QRCode)
-
-    decoded_results = [
-        {"format": "QRCode", "text": barcode.text}
-        for barcode in barcodes
-        if getattr(barcode, "text", None) is not None
-    ]
+    decoded_texts = _decode_qr_with_opencv(prepared)
+    decoded_results = [{"format": "QRCode", "text": text} for text in decoded_texts]
     if not decoded_results:
         return None, 422, "No QR code detected in the uploaded image."
 
