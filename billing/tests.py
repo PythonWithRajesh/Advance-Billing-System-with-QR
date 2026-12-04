@@ -2260,3 +2260,172 @@ class InvoiceReportFormTestCase(TestCase):
         self.assertIn('id="dashboardReportForm"', dash_html)
         self.assertIn('id="dashboardDateValidationError"', dash_html)
         self.assertIn('<input type="hidden" name="period" value="custom">', dash_html)
+
+
+class QRCodeDecoderAPITestCase(TestCase):
+    """Tests for the QR code decoder API endpoint (/api/qr/decode/)."""
+
+    def setUp(self):
+        self.client = Client()
+        self.decode_url = reverse("qr_decode_api")
+        self.admin = User.objects.create_superuser(
+            username="qr_admin",
+            email="qr.admin@enterprise.com",
+            password="AdminPassword123",
+        )
+        self.distributor = User.objects.create_user(
+            username="qr_dist",
+            email="qr.dist@enterprise.com",
+            password="DistPassword123",
+        )
+        self.customer = Customer.objects.create(
+            name="QR Test Customer",
+            email="qr.cust@example.com",
+            phone="9876543210",
+            address="100 QR Street",
+            city="Mumbai",
+            state="Maharashtra",
+            pincode="400001",
+        )
+        self.product = Product.objects.create(
+            name="QR Scanner Pro",
+            category="Electronics",
+            price=Decimal("1500.00"),
+            stock=10,
+            gst_rate=Decimal("18.00"),
+        )
+        self.invoice = Invoice.objects.create(
+            invoice_number="INV-QR-DEC-001",
+            customer=self.customer,
+            subtotal=Decimal("1500.00"),
+            gst_amount=Decimal("270.00"),
+            grand_total=Decimal("1770.00"),
+            payment_status="Paid",
+        )
+        InvoiceItem.objects.create(
+            invoice=self.invoice,
+            product=self.product,
+            quantity=1,
+            unit_price=Decimal("1500.00"),
+            gst_rate=Decimal("18.00"),
+            gst_amount=Decimal("270.00"),
+            total_price=Decimal("1770.00"),
+        )
+
+    def _make_qr_uploaded_file(self, payload, fmt="PNG", filename="qr.png", transparent=False):
+        import io
+        import qrcode
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            box_size=6,
+            border=2,
+        )
+        qr.add_data(payload)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="#0f172a", back_color="#ffffff").convert("RGBA" if transparent else "RGB")
+        if transparent:
+            pixels = img.getdata()
+            img.putdata([
+                (255, 255, 255, 0) if (r, g, b) == (255, 255, 255) else (r, g, b, 255)
+                for (r, g, b, a) in pixels
+            ])
+        buf = io.BytesIO()
+        img.save(buf, format=fmt)
+        content_type = f"image/{fmt.lower()}"
+        return SimpleUploadedFile(filename, buf.getvalue(), content_type=content_type)
+
+    def test_method_not_allowed_and_authentication_required(self):
+        res_get = self.client.get(self.decode_url)
+        self.assertEqual(res_get.status_code, 405)
+        self.assertFalse(res_get.json()["success"])
+
+        res_anon = self.client.post(self.decode_url)
+        self.assertEqual(res_anon.status_code, 401)
+        self.assertFalse(res_anon.json()["success"])
+
+    def test_upload_validation_errors(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        import io
+        from PIL import Image
+
+        self.client.force_login(self.distributor)
+
+        # Missing image file
+        res_missing = self.client.post(self.decode_url)
+        self.assertEqual(res_missing.status_code, 400)
+        self.assertIn("No image file uploaded", res_missing.json()["message"])
+
+        # Empty 0-byte file
+        empty_file = SimpleUploadedFile("empty.png", b"", content_type="image/png")
+        res_empty = self.client.post(self.decode_url, {"image": empty_file})
+        self.assertEqual(res_empty.status_code, 400)
+        self.assertIn("empty", res_empty.json()["message"].lower())
+
+        # Corrupted / non-image file
+        bad_file = SimpleUploadedFile("bad.png", b"not-an-image-payload", content_type="image/png")
+        res_bad = self.client.post(self.decode_url, {"image": bad_file})
+        self.assertEqual(res_bad.status_code, 400)
+        self.assertIn("Invalid or corrupted", res_bad.json()["message"])
+
+        # Valid PNG image without any QR code -> 422
+        blank_buf = io.BytesIO()
+        Image.new("RGB", (120, 120), color=(255, 255, 255)).save(blank_buf, format="PNG")
+        blank_file = SimpleUploadedFile("blank.png", blank_buf.getvalue(), content_type="image/png")
+        res_blank = self.client.post(self.decode_url, {"image": blank_file})
+        self.assertEqual(res_blank.status_code, 422)
+        self.assertIn("No QR code detected", res_blank.json()["message"])
+
+    def test_decode_generic_qr_jpeg_and_transparent_png(self):
+        self.client.force_login(self.distributor)
+
+        # Generic QR in JPEG format
+        jpeg_qr = self._make_qr_uploaded_file(
+            "https://example.com/verify/999", fmt="JPEG", filename="verify.jpg"
+        )
+        res_jpeg = self.client.post(self.decode_url, {"image": jpeg_qr})
+        self.assertEqual(res_jpeg.status_code, 200)
+        body_jpeg = res_jpeg.json()
+        self.assertTrue(body_jpeg["success"])
+        self.assertEqual(body_jpeg["decoded_text"], "https://example.com/verify/999")
+        self.assertEqual(body_jpeg["format"], "QRCode")
+        self.assertIsNone(body_jpeg["invoice"])
+
+        # Transparent RGBA PNG uploaded under 'file' field to alias route
+        rgba_qr = self._make_qr_uploaded_file(
+            "TRANSPARENT-QR-PAYLOAD", fmt="PNG", filename="rgba.png", transparent=True
+        )
+        res_rgba = self.client.post("/api/invoices/qr/decode/", {"file": rgba_qr})
+        self.assertEqual(res_rgba.status_code, 200)
+        self.assertEqual(res_rgba.json()["decoded_text"], "TRANSPARENT-QR-PAYLOAD")
+
+    def test_decode_invoice_qr_image_with_basic_auth_and_invoice_lookup(self):
+        import base64
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from billing.utils import generate_invoice_qr_bytes
+
+        qr_bytes = generate_invoice_qr_bytes(self.invoice)
+        qr_file = SimpleUploadedFile("invoice_qr.png", qr_bytes, content_type="image/png")
+
+        creds = base64.b64encode(b"qr_admin:AdminPassword123").decode("utf-8")
+        res = self.client.post(
+            self.decode_url,
+            {"image": qr_file},
+            HTTP_AUTHORIZATION=f"Basic {creds}",
+        )
+        self.assertEqual(res.status_code, 200)
+        payload = res.json()
+        self.assertTrue(payload["success"])
+        self.assertEqual(payload["decoded_text"], self.invoice.get_qr_data())
+        self.assertIsNotNone(payload["invoice"])
+        self.assertTrue(payload["invoice"]["found"])
+        self.assertEqual(payload["invoice"]["id"], self.invoice.id)
+        self.assertEqual(payload["invoice"]["invoice_number"], "INV-QR-DEC-001")
+        self.assertEqual(payload["invoice"]["grand_total"], "1770.00")
+        self.assertEqual(payload["invoice"]["payment_status"], "Paid")
+        self.assertEqual(
+            payload["invoice"]["detail_url"],
+            reverse("invoice_detail", args=[self.invoice.id]),
+        )

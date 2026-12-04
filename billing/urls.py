@@ -287,4 +287,13 @@ urlpatterns = [
         views.invoice_qr_image,
         name="invoice_qr_image",
     ),
+    path(
+        "api/qr/decode/",
+        views.qr_decode_api,
+        name="qr_decode_api",
+    ),
+    path(
+        "api/invoices/qr/decode/",
+        views.qr_decode_api,
+    ),
 ]

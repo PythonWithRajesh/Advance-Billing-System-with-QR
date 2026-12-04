@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 
 from io import BytesIO
@@ -43,6 +44,8 @@ from .utils import (
     serialize_customer,
     validate_product_payload,
     serialize_product,
+    decode_qr_image_file,
+    extract_invoice_number_from_qr_text,
 )
 from .email_service import (
     get_client_ip,
@@ -2423,4 +2426,84 @@ def invoice_qr_image(request, invoice_id):
     from .utils import generate_invoice_qr_bytes
 
     qr_bytes = generate_invoice_qr_bytes(invoice)
-    return HttpResponse(qr_bytes, content_type="image/png")
+    return HttpResponse(qr_bytes, content_type="image/png")
+
+
+# ==========================================================
+# QR CODE DECODER API ENDPOINT
+# ==========================================================
+
+def _extract_uploaded_qr_image(request):
+    """Retrieve an uploaded image file from standard multipart field names."""
+    for field_name in ("image", "file", "qr_image"):
+        if field_name in request.FILES:
+            return request.FILES[field_name]
+    if len(request.FILES) == 1:
+        return next(iter(request.FILES.values()))
+    return None
+
+
+@csrf_exempt
+def qr_decode_api(request):
+    """
+    REST API endpoint to decode a QR code from an uploaded image file.
+    Endpoint: /api/qr/decode/
+    Method: POST (multipart/form-data with 'image' field)
+    """
+    if request.method != "POST":
+        return JsonResponse(
+            {"success": False, "message": "Method not allowed. Use POST."},
+            status=405,
+        )
+
+    user, auth_status, auth_error = authenticate_api_user(request, require_distributor=False)
+    if not user:
+        return JsonResponse({"success": False, "message": auth_error}, status=auth_status)
+
+    uploaded_file = _extract_uploaded_qr_image(request)
+    decoded_results, status_code, error_message = decode_qr_image_file(uploaded_file)
+    if error_message:
+        return JsonResponse({"success": False, "message": error_message}, status=status_code)
+
+    primary = decoded_results[0]
+    decoded_text = primary["text"]
+    invoice_number = extract_invoice_number_from_qr_text(decoded_text)
+    invoice_info = None
+    if invoice_number:
+        invoice = (
+            Invoice.objects.select_related("customer")
+            .filter(invoice_number=invoice_number)
+            .first()
+        )
+        if invoice:
+            invoice_info = {
+                "found": True,
+                "id": invoice.id,
+                "invoice_number": invoice.invoice_number,
+                "customer_name": invoice.customer_name,
+                "subtotal": f"{invoice.subtotal:.2f}",
+                "gst_amount": f"{invoice.gst_amount:.2f}",
+                "grand_total": f"{invoice.grand_total:.2f}",
+                "payment_status": invoice.payment_status,
+                "invoice_date": invoice.invoice_date.isoformat(),
+                "detail_url": reverse("invoice_detail", args=[invoice.id]),
+                "pdf_url": reverse("invoice_pdf", args=[invoice.id]),
+            }
+        else:
+            invoice_info = {
+                "found": False,
+                "invoice_number": invoice_number,
+            }
+
+    return JsonResponse(
+        {
+            "success": True,
+            "message": "QR code decoded successfully.",
+            "decoded_text": decoded_text,
+            "format": primary["format"],
+            "count": len(decoded_results),
+            "results": decoded_results,
+            "invoice": invoice_info,
+        },
+        status=200,
+    )

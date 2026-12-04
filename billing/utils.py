@@ -1,7 +1,10 @@
 import base64
+import re
 from io import BytesIO
 import qrcode
+import zxingcpp
 from django.template.loader import get_template
+from PIL import Image, ImageOps, UnidentifiedImageError
 from xhtml2pdf import pisa
 
 
@@ -88,6 +91,95 @@ def generate_invoice_qr_bytes(invoice, box_size=8, border=2):
     buffer = BytesIO()
     img.save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+MAX_QR_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_QR_IMAGE_PIXELS = 36_000_000
+ALLOWED_QR_IMAGE_FORMATS = {"PNG", "JPEG", "WEBP", "BMP", "GIF", "TIFF"}
+_INVOICE_NO_RE = re.compile(r"^Invoice No:\s*([A-Za-z0-9\-_\/]+)\s*$", re.MULTILINE)
+
+
+def _prepare_qr_pil_image(img):
+    """Normalize EXIF orientation, frame index, and transparency for QR decoding."""
+    if getattr(img, "is_animated", False):
+        img.seek(0)
+    img = ImageOps.exif_transpose(img)
+    if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+        rgba = img.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        return Image.alpha_composite(background, rgba).convert("RGB")
+    if img.mode not in ("RGB", "L"):
+        return img.convert("RGB")
+    return img
+
+
+def decode_qr_image_file(uploaded_file):
+    """
+    Validate an uploaded image file and decode QR codes using Pillow and zxing-cpp.
+    Returns (decoded_results: list[dict] | None, status_code: int, error_message: str | None).
+    """
+    if uploaded_file is None:
+        return None, 400, "No image file uploaded. Please provide an image in the 'image' field."
+
+    file_size = getattr(uploaded_file, "size", None)
+    if file_size == 0:
+        return None, 400, "Uploaded image file is empty."
+    if file_size is not None and file_size > MAX_QR_UPLOAD_BYTES:
+        return None, 400, "Image file size exceeds the 5 MB limit."
+
+    try:
+        if hasattr(uploaded_file, "seek"):
+            uploaded_file.seek(0)
+        raw_bytes = uploaded_file.read(MAX_QR_UPLOAD_BYTES + 1)
+    except OSError:
+        return None, 400, "Unable to read the uploaded image file."
+
+    if not raw_bytes:
+        return None, 400, "Uploaded image file is empty."
+    if len(raw_bytes) > MAX_QR_UPLOAD_BYTES:
+        return None, 400, "Image file size exceeds the 5 MB limit."
+
+    try:
+        with Image.open(BytesIO(raw_bytes)) as img:
+            img_format = (img.format or "").upper()
+            if img_format not in ALLOWED_QR_IMAGE_FORMATS:
+                return None, 400, "Unsupported image format. Allowed formats: PNG, JPEG, WEBP, BMP, GIF, TIFF."
+            width, height = img.size
+            if width <= 0 or height <= 0 or (width * height) > MAX_QR_IMAGE_PIXELS:
+                return None, 400, "Image dimensions are invalid or exceed allowed limits."
+            img.load()
+            prepared = _prepare_qr_pil_image(img)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
+        return None, 400, "Invalid or corrupted image file."
+
+    barcodes = zxingcpp.read_barcodes(prepared, formats=zxingcpp.BarcodeFormat.QRCode)
+    if not barcodes:
+        barcodes = zxingcpp.read_barcodes(
+            prepared,
+            formats=zxingcpp.BarcodeFormat.QRCode,
+            try_denoise=True,
+        )
+    if not barcodes:
+        padded = ImageOps.expand(prepared.convert("RGB"), border=24, fill=(255, 255, 255))
+        barcodes = zxingcpp.read_barcodes(padded, formats=zxingcpp.BarcodeFormat.QRCode)
+
+    decoded_results = [
+        {"format": "QRCode", "text": barcode.text}
+        for barcode in barcodes
+        if getattr(barcode, "text", None) is not None
+    ]
+    if not decoded_results:
+        return None, 422, "No QR code detected in the uploaded image."
+
+    return decoded_results, 200, None
+
+
+def extract_invoice_number_from_qr_text(qr_text):
+    """Extract an invoice number from a decoded invoice QR payload, if present."""
+    if not qr_text:
+        return None
+    match = _INVOICE_NO_RE.search(qr_text)
+    return match.group(1).strip() if match else None
 
 
 def render_to_pdf(template_src, context_dict=None):
